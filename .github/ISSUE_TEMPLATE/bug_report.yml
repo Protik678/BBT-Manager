@@ -1,0 +1,72 @@
+name: Bug Report
+description: Report a reproducible defect in BBT Manager (app, server, ADB activation, plugins, or Module Studio)
+title: "[Bug]: "
+labels:
+  - bug
+  - triage
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please provide accurate environment details and logs so the issue can be reproduced and verified.
+  - type: input
+    id: version
+    attributes:
+      label: BBT Manager Version
+      description: e.g. v3.0.0.r513 (30000)
+      placeholder: v3.0.0.r513
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device & Android Version
+      description: Device model, ROM/OEM skin (e.g. HyperOS, One UI, Pixel), and Android version / API level
+      placeholder: Pixel 8 / Android 15 (API 35)
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Activation / Execution Mode
+      options:
+        - Wireless Debugging (ADB Shell)
+        - Computer / WebADB (ADB Shell)
+        - OTG Activation (ADB Shell)
+        - Root (Su / Magisk / KernelSU / APatch)
+        - Root as Shell
+        - Not Activated / N/A
+    validations:
+      required: true
+  - type: dropdown
+    id: component
+    attributes:
+      label: Affected Component
+      options:
+        - Activation & Connection Engine
+        - Privilege Manager / Shizuku Compatibility
+        - Plugin & Module Engine
+        - BBT Module Studio
+        - QuickShell / axsh
+        - WebUI Engine
+        - Settings Editor
+        - UI / Crash / Other
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Description & Steps to Reproduce
+      description: Clear steps to reproduce, expected behavior, and observed behavior.
+      placeholder: |
+        1. Open BBT Manager -> ...
+        2. Tap ...
+        3. Expected: ... / Actual: ...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Activation Log / Logcat Output
+      description: Paste relevant ActivationLog output or `adb logcat` trace (remove any personal device identifiers if needed).
+      render: text

@@ -1,30 +1,21 @@
-**Status: Early Development / Beta**  
-*Please note: This project is currently in an experimental stage. Features are subject to change.*
+**BBT Manager (BuildBetter / BBT)** is a privileged Android system management environment (`com.buildbetter.manager`) designed to run on **ADB (`shell` UID 2000)** permissions or **Root (`UID 0`)** when available.
 
-**AxManager** is a system management tool designed to provide deeper control over Android applications and system settings.
+Unlike root-only managers, BBT Manager prioritizes an **ADB-first, non-root workflow** via Wireless Debugging, USB/WebADB, or device-to-device OTG activation while preserving seamless root mode execution.
 
-Unlike traditional "Managers" like KernelSU that strictly require rooting, AxManager is built with a **Non-Root / ADB-First** philosophy. It allows users to execute shell commands and manage system parameters using Wireless Debugging or Shizuku, while still allowing execution with **Root access** if available.
+**Core Capabilities**
+- **8-State Activation Engine:** Start and monitor the background server via Wireless Debugging (Android 11+), TCP debugging, USB `adb`, browser WebADB, OTG, or Root with live `ActivationLog` telemetry.
+- **Privilege Manager & Shizuku Compatibility:** Certificate-bound per-app access grants (`Allowed` / `Ask` / `Denied`), `AX-Stealth` mode, runtime/app-op permission controls, and transparent `Shizuku-API` binder interception.
+- **Unrooted Plugin Runtime & BBT Module Studio:** Run Magisk/KernelSU-layout modules (`module.prop`, `customize.sh`, `post-fs-data.sh`, `service.sh`, `system.prop`, `action.sh`, `uninstall.sh`, `webroot/`) with Zip Slip archive validation (`PluginArchiveValidator`) and build/edit/test modules directly inside the app.
+- **WebUI Engine:** Sandboxed plugin WebUIs (`ax://plugin.local`, `bbt://plugin.local`) supporting `ksu`, `Axeron`, and `BBT` JavaScript bridges.
+- **QuickShell & `axsh`:** Unlimited file-spooled interactive shell with command snippets, history, and terminal integration.
+- **Settings Editor:** Tabbed editing for `global`, `secure`, `system` tables, Android properties, and BBT environment variables with persistence verification.
 
-**Features**
-- **Shell Executor:** Run shell commands directly from the app. Supports ADB/Non-Root execution and seamlessly switches to Root execution if available.
-- **Plugin System:** Manage third-party modules to extend device functionality without modifying the system partition and without root access.
-- **WebUI:** Execute shell commands using a web-based interactive interface. [Learn More](https://fahrez182.github.io/AxManager/plugin/what-is-plugin.html)
+**Credits & Upstream Attribution**
+BBT Manager is developed by Protik Mondal (`MIKEY`) under BuildBetter (BBT), forked from [AxManager](https://github.com/fahrez182/AxManager) (Apache License 2.0), and incorporates or builds upon [Magisk](https://github.com/topjohnwu/Magisk), [Shizuku](https://github.com/RikkaApps/Shizuku), and [KernelSU](https://github.com/tiann/KernelSU).
 
-**Why AxManager?**
-- **No Root Required:** Fully functional on locked bootloaders or devices where banking apps must remain intact.
-- **Universal Compatibility:** Usable on a wider range of devices compared to root-only managers.
-- **Safe & Reversible:** Since it operates largely via ADB shell, changes are generally less risky than modifying the system partition.
+*BBT Manager is an independent project and is not affiliated with Shizuku or KernelSU.*
 
-**Notices & Credits**  
-This project is open-source and includes adapted code from reputable projects to handle Android IPC and ADB permissions:
-
-- **[Magisk](https://github.com/topjohnwu/Magisk):** Inspiration for BusyBox and Module handling.
-- **[Shizuku](https://github.com/RikkaApps/Shizuku) / [API](https://github.com/RikkaApps/Shizuku-API):** Utilized for ADB/Permission handling logic. (Apache 2.0)
-- **[KernelSU](https://github.com/tiann/KernelSU) / [Next](https://github.com/KernelSU-Next/KernelSU-Next):** Inspiration for the UI/UX design.
-
-*AxManager is an independent project and is not affiliated with Shizuku or KernelSU.*
-
-**Links**  
-[Source Code](https://github.com/fahrez182/AxManager)  
-[Issue Tracker](https://github.com/fahrez182/AxManager/issues)  
-[Website](https://fahrez182.github.io/AxManager/)
+**Links**
+- [Source Code](https://github.com/Protik678/BBT-Manager)
+- [Issue Tracker](https://github.com/Protik678/BBT-Manager/issues)
+- [Documentation & WebADB](https://bbt-manager.protikmondal453.workers.dev/)

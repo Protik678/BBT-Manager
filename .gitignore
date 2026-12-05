@@ -1,13 +1,36 @@
+# Gradle & Build outputs
 *.iml
-.gradle
-local.properties
+.gradle/
+.kotlin/
+.cxx/
+.externalNativeBuild/
+/build/
+**/build/
+/out/
+captures/
+
+# IDE & OS
+.idea/
+.vscode/
 .DS_Store
-/build
-/captures
-.externalNativeBuild
-.idea
-/manager/signing.properties
-/out
-/signing.properties
-/docs
+Thumbs.db
 /.claude
+
+# Secrets & local signing configuration (NEVER commit)
+local.properties
+signing.properties
+/manager/signing.properties
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+
+# Release binaries & compiled packages
+*.apk
+*.aab
+*.apks
+
+# Website / Node artifacts
+node_modules/
+website/package-lock.json

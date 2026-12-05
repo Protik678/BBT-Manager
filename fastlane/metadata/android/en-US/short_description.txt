@@ -1,1 +1,1 @@
-AxManager is an Android application designed to provide deeper control over apps and the system.
+Privileged Android environment over ADB shell or root with Module Studio, WebUI plugins, QuickShell, and Shizuku compatibility.

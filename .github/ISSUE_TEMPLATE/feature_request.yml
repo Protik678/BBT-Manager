@@ -1,0 +1,35 @@
+name: Feature Request
+description: Propose a new capability or engineering improvement for BBT Manager
+title: "[Feature]: "
+labels:
+  - enhancement
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Target Area
+      options:
+        - Activation & Connection Engine
+        - Privilege Manager / App Control
+        - Plugin Runtime / Re-ignite
+        - BBT Module Studio
+        - QuickShell / axsh
+        - WebUI API
+        - Settings Editor
+        - Documentation / Build System
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem Statement / Use Case
+      description: What operational workflow or limitation does this address?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Design or Behavior
+      description: Describe the expected behavior, privilege requirements (Shell vs Root), and compatibility considerations.
+    validations:
+      required: true

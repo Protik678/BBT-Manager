@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Official Documentation & WebADB
+    url: https://bbt-manager.protikmondal453.workers.dev/
+    about: User manual, wireless debugging setup, WebADB activation, and plugin developer docs
+  - name: Community Support (Telegram)
+    url: https://t.me/BuildBetterDEV
+    about: Ask usage questions or get troubleshooting help from BuildBetter Support
+  - name: Security Vulnerability Disclosure
+    url: mailto:protikmondal453@gmail.com
+    about: Report security vulnerabilities privately via email instead of opening a public issue
