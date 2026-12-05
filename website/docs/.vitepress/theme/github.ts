@@ -2,8 +2,9 @@
 // Unauthenticated calls get 60 an hour per IP, so each answer is kept for a while and reused
 // across pages and reloads; a call in flight is shared too.
 
-export const OWNER = "fahrez182";
-export const REPO = `${OWNER}/AxManager`;
+export const OWNER = "Protik678";
+export const REPO = `${OWNER}/BBT-Manager`;
+export const PROFILE_PAGE = `https://github.com/${OWNER}`;
 export const REPO_PAGE = `https://github.com/${REPO}`;
 export const RELEASES_PAGE = `${REPO_PAGE}/releases`;
 

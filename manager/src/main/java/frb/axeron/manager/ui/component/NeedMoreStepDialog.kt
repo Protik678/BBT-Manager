@@ -39,6 +39,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import frb.axeron.manager.R
+import frb.axeron.manager.data.BuildBetterMetadata
 import kotlinx.coroutines.launch
 
 @Composable
@@ -163,7 +164,7 @@ fun NeedMoreStepDialog(
             Button(
                 modifier = Modifier.fillMaxWidth(),
                 onClick = {
-                    uriHandler.openUri("https://fahrez182.github.io/AxManager/guide/faq.html#start-via-wireless-debugging-start-by-connecting-to-a-computer-the-permission-of-adb-is-limited")
+                    uriHandler.openUri(BuildBetterMetadata.WEBSITE_FAQ_URL)
                 },
                 shape = AxPanelShape,
                 colors = ButtonDefaults.buttonColors(

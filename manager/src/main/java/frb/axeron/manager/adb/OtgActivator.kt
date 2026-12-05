@@ -193,7 +193,7 @@ object OtgActivator {
             val session = connectClient().also { client = it }
 
             _state.value = State.Activating
-            log("Starting AxManager on the target…")
+            log("Starting BBT Manager on the target…")
             session.shellCommand(targetStartScript(context.packageName)) { chunk ->
                 val text = String(chunk, Charsets.UTF_8)
                 output.append(text)
@@ -223,12 +223,12 @@ object OtgActivator {
 
         _state.value = when {
             MARK_NOT_INSTALLED in text || MARK_NO_STARTER in text -> {
-                log("AxManager isn't installed on the target", ActivationLog.Level.ERROR)
+                log("BBT Manager isn't installed on the target", ActivationLog.Level.ERROR)
                 State.Failed(Reason.NOT_INSTALLED)
             }
 
             starterSucceeded(text) -> {
-                log("AxManager is now active on the target", ActivationLog.Level.SUCCESS)
+                log("BBT Manager is now active on the target", ActivationLog.Level.SUCCESS)
                 State.Success
             }
 

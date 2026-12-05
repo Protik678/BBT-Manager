@@ -85,7 +85,7 @@ AxManager 可以充当另一台手机的"电脑"：用 OTG 线连接两台手机
 [通过浏览器激活](/activate)与电脑方法的作用相同，只是通过网页经 USB 完成，无需安装 `adb`。可在电脑上的 Chrome 或 Edge 中使用，也可在用 OTG 线连接的另一台手机上的 Chrome 中使用。
 
 1. 在设备上开启 **USB 调试**（[方法](./start-computer.md#setting-adb)），并用 USB 线连接。
-2. 打开 [axmanager.app/activate](https://axmanager.app/activate)，点击 **Connect** 并选择该设备。
+2. 打开 [bbt-manager.protikmondal453.workers.dev/#/activate](https://bbt-manager.protikmondal453.workers.dev/#/activate)，点击 **Connect** 并选择该设备。
 3. 在设备上允许 USB 调试，然后点击 **Activate**。
 
 页面会显示与应用激活相同的日志，服务运行后状态变为绿色。如果开启了 **TCP 模式**（**TCP Debugging** 卡片上的开关），页面会先把 ADB 切换到该卡片设置的 TCP 端口（与无线调试激活相同），这样在下次重启前，都可以通过 [TCP 调试](#start-with-tcp-debugging)再次启动 AxManager。

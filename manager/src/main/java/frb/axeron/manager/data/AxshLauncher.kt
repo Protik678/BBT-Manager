@@ -36,8 +36,8 @@ object AxshLauncher {
         val pkg = context.packageName
         return """
             |#!/system/bin/sh
-            |# axsh launcher, written by AxManager. Safe to copy anywhere.
-            |# The path changes with every AxManager update; pm then finds the new one.
+            |# axsh launcher, written by BBT Manager. Safe to copy anywhere.
+            |# The path changes with every BBT Manager update; pm then finds the new one.
             |AXSH='$binary'
             |[ -x "${'$'}AXSH" ] || AXSH="${'$'}(pm path $pkg | sed -n 's/^package://;s/base\.apk${'$'}//p')lib/$abi/libaxsh.so"
             |exec "${'$'}AXSH" "${'$'}@"

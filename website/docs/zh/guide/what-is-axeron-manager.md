@@ -1,19 +1,19 @@
-# <Icon name="info" /> 什么是 Axeron Manager？
+# <Icon name="info" /> 什么是 BBT Manager？
 
-::: warning AxManager 3.0 是一次安全更新
-在之前的版本中，你从未允许过的应用也可能触及 AxManager 的 shell。请更新 AxManager 以及所有基于其 API 构建的应用。参见 **[3.0 的安全更新](./security.md)**。
+::: warning BBT Manager 3.0 安全架构
+在 3.0 架构中，所有访问 BBT Manager 特权 Shell 或 Shizuku 兼容服务的外部应用都必须经过用户授权并绑定其 APK 签名证书。参见 **[3.0 的安全更新](./security.md)**。
 :::
 
-Axeron Manager (AxManager) 是一个开放的实验性项目，旨在构建一个更具包容性的 Android “管理器”。
-AxManager 不严格依赖 root 访问权限，而是专注于 ADB/非 Root 模式，使其能够在更广泛的设备上运行。同时，其架构保持灵活性——允许可选的 root 执行、支持第三方插件，甚至提供基于 Web 的 Shell 界面。
+BBT Manager（由印度独立开发者 **Protik Mondal (MIKEY)** 在 **BuildBetter / BBT** 下维护开发，基于 Apache License 2.0 协议的 [AxManager](https://github.com/fahrez182/AxManager) 分支构建）是一个面向更广泛设备的 Android 系统与应用管理工具。
+BBT Manager 将非 Root / ADB 模式作为一等公民，同时保留可选的 Root 执行、非 Root 插件模块、Module Studio、QuickShell 与 WebUI 界面。
 
-### 为什么选择 Axeron Manager？
+### 为什么选择 BBT Manager？
 
 - Android 中的大多数“管理器”应用都严重依赖 Root 或自定义内核。
 
 - 许多用户和开发者希望获得高级控制，但无法（或不想）对设备进行 root。
 
-- AxManager 通过将非 Root/ADB 作为核心功能来填补这一空白，同时如果可用，仍提供可选的 root 功能。
+- BBT Manager 通过将非 Root/ADB 作为核心功能来填补这一空白，同时如果可用，仍提供可选的 root 功能。
 
 ### 核心能力
 
@@ -29,4 +29,4 @@ AxManager 不严格依赖 root 访问权限，而是专注于 ADB/非 Root 模�
 
 ### 设计理念
 
-AxManager 不仅是一个实用工具，也是一个学习平台。该项目探索 Android 内部机制、IPC（进程间通信）以及在保持设备完整性的同时提供系统级功能的新方法。
+BBT Manager 不仅是一个实用工具，也是一个系统工程平台。该项目探索 Android 内部机制、基于签名证书的 IPC（进程间通信）以及在保持设备完整性的同时提供系统级功能的方法。

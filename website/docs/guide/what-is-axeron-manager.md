@@ -1,19 +1,19 @@
-# <Icon name="info" /> What is Axeron Manager?
+# <Icon name="info" /> What is BBT Manager?
 
-::: warning AxManager 3.0 is a security update
-Apps you never allowed could reach AxManager's shell in earlier versions. Update AxManager, and any app built on its API. See **[Security in 3.0](./security.md)**.
+::: warning BBT Manager 3.0 Security Architecture
+Every external app requesting BBT Manager's privileged shell or Shizuku-compatible binder must be approved and bound to its APK signing certificate. See **[Security in 3.0](./security.md)**.
 :::
 
-Axeron Manager (AxManager) is an open experiment to build a more inclusive Android “manager.”
-Instead of being strictly tied to root access, AxManager focuses on ADB/Non-Root mode so it can run on a wider range of devices. At the same time, its architecture remains flexible — allowing optional root execution, support for third-party plugins, and even a Web-based Shell interface.
+BBT Manager (by **BuildBetter / BBT**, developed by **Protik Mondal (MIKEY)**, India) is a fork of [AxManager](https://github.com/fahrez182/AxManager) (Apache License 2.0) focused on inclusive Android control.
+Instead of being strictly tied to root access, BBT Manager focuses on ADB/Non-Root mode so it can run on a wider range of devices, while still allowing optional root execution, unrooted modules, Module Studio, and interactive QuickShell & WebUI tools.
 
-### Why Axeron Manager?
+### Why BBT Manager?
 
 - Most “manager” apps in Android rely heavily on Root or custom kernels.
 
 - Many users and developers want advanced control, but can’t (or don’t want to) root their devices.
 
-- AxManager fills this gap by making Non-Root/ADB first-class citizens, while still offering optional root features if available.
+- BBT Manager fills this gap by making Non-Root/ADB first-class citizens, while still offering optional root features if available.
 
 ### Key Capabilities
 
@@ -29,4 +29,4 @@ Instead of being strictly tied to root access, AxManager focuses on ADB/Non-Root
 
 ### Philosophy
 
-AxManager is not just a utility but also a learning ground. The project experiments with Android internals, IPC (Inter-Process Communication), and new ways to provide system-level features without breaking device integrity.
+BBT Manager is not just a utility but also an engineering platform. The project explores Android internals, certificate-bound IPC (Inter-Process Communication), and practical ways to provide system-level capabilities without breaking device integrity.

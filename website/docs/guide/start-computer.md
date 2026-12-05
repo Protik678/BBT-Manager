@@ -36,12 +36,12 @@ To use `adb` you first need to turn on USB debugging on your device, usually by 
    XXX     device
    ```
 
-## Start AxManager
+## Start BBT Manager
 
 On the Activate screen, open **View Command** under **Start by connecting to a computer**. It shows a command of this form:
 
 ```
-adb shell /data/app/~~…/frb.axeron.manager-…/lib/arm64/libaxeron.so
+adb shell /data/app/~~…/com.buildbetter.manager-…/lib/arm64/libaxeron.so
 ```
 
-The exact path depends on your installation, so always copy it from the app (**Copy**, or **Send** to share it to your computer). Paste it into the terminal. If there is no problem, AxManager shows that it has started.
+The exact path depends on your installation, so always copy it from the app (**Copy**, or **Send** to share it to your computer). Paste it into the terminal. If there is no problem, BBT Manager shows that it has started.

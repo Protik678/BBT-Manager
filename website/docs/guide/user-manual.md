@@ -81,7 +81,7 @@ Any device, rooted or not, with a computer and `adb`: run the command AxManager 
 [Activate from the browser](../activate.md) does what the computer method does, from a web page over USB: no `adb` to install. It works in Chrome or Edge on a computer, or in Chrome on another phone connected with an OTG cable.
 
 1. Enable **USB Debugging** on the device ([how](./start-computer.md#setting-adb)) and connect it with a USB cable.
-2. Open [axmanager.app/activate](https://axmanager.app/activate), click **Connect** and pick the device.
+2. Open [bbt-manager.protikmondal453.workers.dev/#/activate](https://bbt-manager.protikmondal453.workers.dev/#/activate), click **Connect** and pick the device.
 3. Allow USB debugging on the device, then click **Activate**.
 
 The page shows the same log as the app's activation and turns green once the server runs. With **TCP mode** on (the switch on the **TCP Debugging** card), it first switches ADB to TCP on that card's port, as Wireless Debugging activation does, so [TCP debugging](#start-with-tcp-debugging) can start AxManager again until the next reboot.

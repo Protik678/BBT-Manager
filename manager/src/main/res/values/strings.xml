@@ -1,4 +1,4 @@
-﻿<resources>
+<resources>
     <string name="app_name">BBT Manager</string>
     <string name="home_running">Running</string>
     <string name="notification_warn_miui">MIUI users may need to switch notification style to \"Android\" from \"Notification\" - \"Notification shade\" in system settings.</string>
@@ -120,9 +120,9 @@
     <string name="failed">Failed</string>
     <string name="idle">Idle</string>
     <string name="support_me">Support Me</string>
-    <string name="support_me_msg">BBT Manager is completely free and open-source. If you find it useful, please follow the project and consider giving it a star on GitHub.</string>
+    <string name="support_me_msg">Support BuildBetter (BBT) and Protik Mondal (MIKEY) on Buy Me a Coffee.</string>
     <string name="learn_more">Learn BBT Manager</string>
-    <string name="learn_more_msg">Learn how to use BBT Manager and how to make a plugin</string>
+    <string name="learn_more_msg">Open the official BuildBetter website for guides, WebADB activation, and plugins</string>
     <string name="updating">Updating…</string>
     <string name="server_updating_version" formatted="false"><![CDATA[Updating: %d > %d]]></string>
     <string name="version_pid" formatted="false">Version: %d | Pid: %d</string>

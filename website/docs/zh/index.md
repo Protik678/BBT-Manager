@@ -3,12 +3,12 @@
 layout: home
 
 hero:
-  name: "Axeron Manager"
-  tagline: Axeron Manager 是一个 Android 应用程序，旨在为应用和系统提供更深层次的控制。
+  name: "BBT Manager"
+  tagline: BBT Manager (BuildBetter / BBT) 是一款 Android 应用程序，旨在为应用和系统提供更深层次的控制。
   image:
     light: /logo-light.svg
     dark: /logo-dark.svg
-    alt: AxManager
+    alt: BBT Manager
   actions:
     - theme: brand
       text: 开始使用
@@ -18,7 +18,10 @@ hero:
       link: /zh/guide/security
     - theme: alt
       text: 查看 GitHub
-      link: https://github.com/fahrez182/AxManager
+      link: https://github.com/Protik678
+    - theme: alt
+      text: Buy Me a Coffee
+      link: https://buymeacoffee.com/bbtmikey
     - theme: alt
       text: 下载
       link: /zh/download

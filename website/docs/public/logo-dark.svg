@@ -1,1 +1,32 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 262.69 328.88"><path fill="#FFB487" d="M0,168.35l36.79,4.89l104.95,-173.24l-4.73,54.99l6.28,-5.3l119.4,169.36l-34.13,-11.32l-13.47,14.24l9.52,-1.17l-95.4,108.08l55.09,-101.92l-11.43,3.16l23.44,-38.29l-67.09,-96.62l-59.75,94.27l22.75,37.91l-10.92,-2.38l32.24,61.34z"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="18 18 72 72">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="108" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#09131F" />
+      <stop offset="0.55" stop-color="#0F2438" />
+      <stop offset="1" stop-color="#071A26" />
+    </linearGradient>
+    <clipPath id="roundedClip">
+      <rect x="18" y="18" width="72" height="72" rx="16" ry="16" />
+    </clipPath>
+  </defs>
+  <g clip-path="url(#roundedClip)">
+    <rect x="0" y="0" width="108" height="108" fill="url(#bgGrad)" />
+    <path
+      d="M54,6 L96,27 L96,81 L54,102 L12,81 L12,27 Z"
+      fill="none"
+      stroke="#38BDF8"
+      stroke-opacity="0.133"
+      stroke-width="1" />
+    <g transform="translate(17.28, 17.28) scale(0.68)">
+      <path
+        fill="#38BDF8"
+        fill-rule="evenodd"
+        d="M54,10 L90,28 L90,62 C90,79 74,92 54,98 C34,92 18,79 18,62 L18,28 Z M54,19 L26,33 L26,61.5 C26,74.5 38.5,84.8 54,89.6 C69.5,84.8 82,74.5 82,61.5 L82,33 Z" />
+      <path
+        fill="#F0F9FF"
+        fill-rule="evenodd"
+        d="M39,34 L57,34 C63.5,34 68,37.8 68,43.2 C68,46.6 66,49.4 62.8,50.8 C67,52.2 69.5,55.5 69.5,59.8 C69.5,65.8 64.5,70 57.5,70 L39,70 Z M47,40.5 L47,48.2 L56,48.2 C58.8,48.2 60.5,46.6 60.5,44.3 C60.5,42 58.8,40.5 56,40.5 Z M47,54.5 L47,63.5 L56.8,63.5 C59.8,63.5 61.8,61.8 61.8,59 C61.8,56.2 59.8,54.5 56.8,54.5 Z" />
+      <circle cx="75" cy="71" r="4" fill="#2DD4BF" />
+    </g>
+  </g>
+</svg>

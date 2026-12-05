@@ -79,7 +79,7 @@ object OtgTargetMonitor {
             if (initial.usbDebugging) "USB debugging is on" else "USB debugging is off — turn it on in Developer options",
             if (initial.usbDebugging) ActivationLog.Level.SUCCESS else ActivationLog.Level.WARN
         )
-        if (initial.serverRunning) log("AxManager is already running on this phone", ActivationLog.Level.SUCCESS)
+        if (initial.serverRunning) log("BBT Manager is already running on this phone", ActivationLog.Level.SUCCESS)
 
         usbReceiver = object : BroadcastReceiver() {
             override fun onReceive(ctx: Context, intent: Intent) {
@@ -170,7 +170,7 @@ object OtgTargetMonitor {
             delay(1500)
             repeat(3) { attempt ->
                 if (Axeron.pingBinder()) return@launch
-                log("Starting AxManager through adbd on TCP port $port…")
+                log("Starting BBT Manager through adbd on TCP port $port…")
                 var outcome: AdbStateInfo? = null
                 AdbStarter.startAdbClient(app, port) { outcome = it }
                 when (val result = outcome) {
@@ -239,11 +239,11 @@ object OtgTargetMonitor {
         }
         if (after.adbLink != before.adbLink && after.adbLink) {
             log("USB debugging link is up — tap \"Allow\" if this phone asks", ActivationLog.Level.SUCCESS)
-            log("Waiting for the other phone to start AxManager…")
+            log("Waiting for the other phone to start BBT Manager…")
         }
         if (after.serverRunning != before.serverRunning) {
-            if (after.serverRunning) log("AxManager server started on this phone", ActivationLog.Level.SUCCESS)
-            else log("AxManager server stopped", ActivationLog.Level.WARN)
+            if (after.serverRunning) log("BBT Manager server started on this phone", ActivationLog.Level.SUCCESS)
+            else log("BBT Manager server stopped", ActivationLog.Level.WARN)
         }
     }
 

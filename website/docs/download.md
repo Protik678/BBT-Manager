@@ -1,6 +1,6 @@
 ---
 title: Download
-description: Download the latest AxManager APK for your device.
+description: Download the latest BBT Manager APK for your device.
 ---
 
 # Download

@@ -133,6 +133,7 @@ import frb.axeron.manager.ui.component.AxPanelShape
 import frb.axeron.manager.ui.component.SectionHeader
 import frb.axeron.manager.ui.component.IconBadge
 import frb.axeron.manager.ui.component.StatusPill
+import frb.axeron.manager.data.BuildBetterMetadata
 import frb.axeron.manager.data.QuickSettingsStore
 import frb.axeron.manager.data.SettingsAccess
 import androidx.compose.material.icons.outlined.Bolt
@@ -1417,17 +1418,13 @@ private fun DeviceFactCell(fact: DeviceFact, modifier: Modifier) {
 @Composable
 fun LinksCard() {
     val uriHandler = LocalUriHandler.current
-    val githubFahrez182 = "https://github.com/fahrez182/AxManager"
-    val learnAxManager = "https://fahrez182.github.io/AxManager"
-    val githubIssueUrl = "https://github.com/fahrez182/AxManager/issues"
-    val telegramUrl = "https://t.me/axeron_manager"
 
     AxCard {
         LinkRow(
-            icon = Icons.Outlined.FavoriteBorder,
+            icon = Icons.Outlined.Coffee,
             title = stringResource(R.string.support_me),
             message = stringResource(R.string.support_me_msg),
-            onClick = { uriHandler.openUri(githubFahrez182) }
+            onClick = { uriHandler.openUri(BuildBetterMetadata.BUY_ME_A_COFFEE_URL) }
         ) {
             LinkTrailingIcon()
         }
@@ -1436,7 +1433,7 @@ fun LinksCard() {
             icon = Icons.AutoMirrored.Outlined.MenuBook,
             title = stringResource(R.string.learn_more),
             message = stringResource(R.string.learn_more_msg),
-            onClick = { uriHandler.openUri(learnAxManager) }
+            onClick = { uriHandler.openUri(BuildBetterMetadata.WEBSITE_URL) }
         ) {
             LinkTrailingIcon()
         }
@@ -1450,17 +1447,17 @@ fun LinksCard() {
             // with the ↗ icons above (16dp from the edge).
             endPadding = 4.dp
         ) {
-            IconButton(onClick = { uriHandler.openUri(githubIssueUrl) }) {
+            IconButton(onClick = { uriHandler.openUri(BuildBetterMetadata.GITHUB_URL) }) {
                 Icon(
                     painter = painterResource(R.drawable.ic_github),
-                    contentDescription = "Report to github",
+                    contentDescription = "BuildBetter GitHub",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            IconButton(onClick = { uriHandler.openUri(telegramUrl) }) {
+            IconButton(onClick = { uriHandler.openUri(BuildBetterMetadata.TELEGRAM_SUPPORT_URL) }) {
                 Icon(
                     painter = painterResource(R.drawable.ic_telegram),
-                    contentDescription = "Report to telegram",
+                    contentDescription = "BuildBetter Telegram Support",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }

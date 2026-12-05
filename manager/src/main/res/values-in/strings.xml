@@ -1,4 +1,4 @@
-﻿<resources>
+<resources>
     <string name="app_name">BBT Manager</string>
     <string name="home_running">Berjalan</string>
     <string name="notification_warn_miui">Pengguna MIUI mungkin perlu mengubah gaya notifikasi menjadi \"Android\" dari \"Notifikasi\" - \"Naungan notifikasi\" di pengaturan sistem.</string>
@@ -120,9 +120,9 @@
     <string name="failed">Gagal</string>
     <string name="idle">Siaga</string>
     <string name="support_me">Dukung Saya</string>
-    <string name="support_me_msg">BBT Manager sepenuhnya gratis dan open-source. Jika menurut Anda ini berguna, silakan ikuti proyek ini dan pertimbangkan untuk memberikan bintang di GitHub.</string>
+    <string name="support_me_msg">Dukung BuildBetter (BBT) dan Protik Mondal (MIKEY) melalui Buy Me a Coffee.</string>
     <string name="learn_more">Pelajari BBT Manager</string>
-    <string name="learn_more_msg">Pelajari cara menggunakan BBT Manager dan cara membuat plugin</string>
+    <string name="learn_more_msg">Buka situs web resmi BuildBetter untuk panduan, aktivasi WebADB, dan plugin</string>
     <string name="updating">Memperbarui…</string>
     <string name="server_updating_version" formatted="false"><![CDATA[Memperbarui: %d > %d]]></string>
     <string name="version_pid" formatted="false">Versi: %d | Pid: %d</string>

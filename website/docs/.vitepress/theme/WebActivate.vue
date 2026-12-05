@@ -1,11 +1,11 @@
 <script setup lang="ts">
-// <WebActivate /> in markdown: starts AxManager from the browser over WebUSB,
+// <WebActivate /> in markdown: starts BBT Manager from the browser over WebUSB,
 // the same command as "Start by connecting to a computer", without installing adb.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from "vue";
 import type { Adb } from "@yume-chan/adb";
 import type { AdbDaemonWebUsbDevice } from "@yume-chan/adb-daemon-webusb";
 
-const PACKAGE = "frb.axeron.manager";
+const PACKAGE = "com.buildbetter.manager";
 const SERVER_NAME = "axeron_server";
 const KILL_SERVER = "adb kill-server";
 
@@ -151,7 +151,7 @@ async function open(device: AdbDaemonWebUsbDevice, attempt = 1) {
     const transport = await AdbDaemonTransport.authenticate({
       serial: device.serial,
       connection,
-      credentialStore: new AdbWebCredentialStore("AxManager Web"),
+      credentialStore: new AdbWebCredentialStore("BBT Manager Web"),
     });
     candidate = new Adb(transport);
     // Some phones reset adbd once more after saving the key, without the USB link going away:
@@ -205,7 +205,7 @@ async function probe(device: Adb) {
 
 type TcpOutcome = "switched" | "unchanged" | "unconfirmed";
 
-// Like the app's OTG activation: ADB goes to TCP only when AxManager's TCP mode is on (its
+// Like the app's OTG activation: ADB goes to TCP only when BBT Manager's TCP mode is on (its
 // provider answers adb's shell), on the port set there. Not raced against the USB link like
 // activate's steps: the link dropping here is adbd restarting, not a failure.
 async function applyTcpMode(device: Adb): Promise<TcpOutcome> {
@@ -220,15 +220,15 @@ async function applyTcpMode(device: Adb): Promise<TcpOutcome> {
   log(`TCP mode ${mode ?? "?"}, configured port ${port ?? "?"}, ADB on TCP port ${activePort ?? "none"}`);
 
   if (mode === undefined) {
-    log("Couldn't read AxManager's TCP mode. ADB stays on USB.");
+    log("Couldn't read BBT Manager's TCP mode. ADB stays on USB.");
     return "unchanged";
   }
   if (mode !== "true") {
-    log("TCP mode is off in AxManager. ADB stays on USB.");
+    log("TCP mode is off in BBT Manager. ADB stays on USB.");
     return "unchanged";
   }
   if (port === undefined || port < 1024 || port > 65535) {
-    log(`AxManager's TCP port isn't valid (${port}). ADB stays on USB.`);
+    log(`BBT Manager's TCP port isn't valid (${port}). ADB stays on USB.`);
     return "unchanged";
   }
   if (activePort === port) {
@@ -237,7 +237,7 @@ async function applyTcpMode(device: Adb): Promise<TcpOutcome> {
   }
 
   log(activePort !== undefined
-    ? `ADB is on TCP port ${activePort}, AxManager wants ${port}: switching it to ${port}...`
+    ? `ADB is on TCP port ${activePort}, BBT Manager wants ${port}: switching it to ${port}...`
     : `TCP mode is on: switching ADB to TCP port ${port}...`);
   // setPort waits for adbd to close the socket, which a restarting adbd may never do over USB.
   const outcome = await Promise.race([
@@ -269,7 +269,7 @@ async function switchToTcpFirst(device: Adb): Promise<Adb | undefined> {
   try {
     outcome = await applyTcpMode(device);
   } catch (e) {
-    log(`Couldn't apply AxManager's TCP mode (${e}). ADB stays on USB.`);
+    log(`Couldn't apply BBT Manager's TCP mode (${e}). ADB stays on USB.`);
     return device;
   }
   if (outcome !== "switched") return device;
@@ -285,7 +285,7 @@ async function switchToTcpFirst(device: Adb): Promise<Adb | undefined> {
   log("Waiting for the phone to come back over USB...");
   const again = selected && await reappear(selected.serial);
   if (!again) {
-    log("The phone didn't come back over USB. ADB now listens on TCP: start AxManager from its TCP Debugging card, or replug the cable and press Connect again.");
+    log("The phone didn't come back over USB. ADB now listens on TCP: start BBT Manager from its TCP Debugging card, or replug the cable and press Connect again.");
     return undefined;
   }
   selected = again;
@@ -331,14 +331,14 @@ async function activate(retried = false) {
     log(pmPath || "(nothing)");
     const apk = pmPath.split("\n")[0]?.replace(/^package:/, "").trim();
     if (!apk) {
-      log("AxManager is not installed on this device. Install it first, then try again.");
+      log("BBT Manager is not installed on this device. Install it first, then try again.");
       state.value = "failed";
       return;
     }
     const apkDir = apk.substring(0, apk.lastIndexOf("/"));
     const starter = (await step(shell.spawnWaitText(`ls ${apkDir}/lib/*/libaxeron.so`))).trim().split("\n")[0];
     if (!starter || !starter.endsWith("libaxeron.so")) {
-      log(`Can't find libaxeron.so under ${apkDir}/lib. Try reinstalling AxManager.`);
+      log(`Can't find libaxeron.so under ${apkDir}/lib. Try reinstalling BBT Manager.`);
       state.value = "failed";
       return;
     }
@@ -388,7 +388,7 @@ async function activate(retried = false) {
       log(`${SERVER_NAME} is running (pid ${pid}).`);
       state.value = "done";
     } else {
-      log(`${SERVER_NAME} is not running. Open AxManager and check the activation log.`);
+      log(`${SERVER_NAME} is not running. Open BBT Manager and check the activation log.`);
       state.value = "failed";
     }
   } catch (e) {
@@ -404,7 +404,7 @@ async function activate(retried = false) {
       return;
     }
     if (lost || isSessionLost(e)) {
-      log(`The connection to the phone was reset during activation again (${e}). The server may have started anyway: open AxManager to check, or press Connect and Activate once more.`);
+      log(`The connection to the phone was reset during activation again (${e}). The server may have started anyway: open BBT Manager to check, or press Connect and Activate once more.`);
     } else {
       log(`Activate failed: ${e}`);
     }
@@ -426,7 +426,7 @@ async function activate(retried = false) {
         <span v-if="state === 'idle'">Not connected</span>
         <span v-else-if="state === 'connecting'">Connecting...</span>
         <span v-else-if="state === 'activating'">Activating on {{ deviceName }}...</span>
-        <span v-else-if="state === 'done'">AxManager started on {{ deviceName }}</span>
+        <span v-else-if="state === 'done'">BBT Manager started on {{ deviceName }}</span>
         <span v-else-if="state === 'failed'">Failed, see the log</span>
         <span v-else>Connected to {{ deviceName }}</span>
       </div>

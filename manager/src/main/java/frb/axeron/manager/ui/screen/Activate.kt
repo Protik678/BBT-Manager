@@ -96,6 +96,7 @@ import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import frb.axeron.adb.AdbPairingService
 import frb.axeron.adb.util.AdbEnvironment
 import frb.axeron.adb.util.DeveloperSettings
+import frb.axeron.manager.data.BuildBetterMetadata
 import frb.axeron.manager.data.SettingsAccess
 import frb.axeron.api.core.AxeronSettings
 import frb.axeron.api.core.Starter
@@ -557,8 +558,7 @@ fun WirelessDebuggingCard(activateViewModel: ActivateViewModel, runner: Activati
 
     val dialogDeveloper = rememberConfirmDialog()
     val uriHandler = LocalUriHandler.current
-    val stepByStepUrl =
-        "https://fahrez182.github.io/AxManager/guide/user-manual.html#start-with-wireless-debugging"
+    val stepByStepUrl = BuildBetterMetadata.WEBSITE_WIRELESS_GUIDE_URL
 
     var showManualPairing by remember { mutableStateOf(false) }
     var pairingCode by remember { mutableStateOf("") }
@@ -857,6 +857,7 @@ fun ComputerCard() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val dialogDeveloper = rememberConfirmDialog()
+    val uriHandler = LocalUriHandler.current
 
     val shareLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
@@ -875,42 +876,51 @@ fun ComputerCard() {
         title = stringResource(R.string.activate_by_computer),
         description = stringResource(R.string.activate_by_computer_desc)
     ) {
-        Button(
-            modifier = Modifier.fillMaxWidth(),
-            onClick = {
-                scope.launch {
-                    when (
-                        dialogDeveloper.awaitConfirm(
-                            title = title,
-                            content = content,
-                            markdown = true,
-                            confirm = confirm,
-                            dismiss = dismiss,
-                            neutral = neutral
-                        )
-                    ) {
-                        ConfirmResult.Confirmed -> {
-                            if (ClipboardUtil.put(context, Starter.adbCommand)) {
-                                Toast.makeText(context, copied, Toast.LENGTH_SHORT).show()
-                            }
-                        }
+        ActionRow {
+            OutlinedButton(
+                modifier = Modifier.weight(1f),
+                onClick = { uriHandler.openUri(BuildBetterMetadata.WEBSITE_ACTIVATE_URL) }
+            ) {
+                ActionLabel(Icons.AutoMirrored.Filled.OpenInNew, "Web Activate")
+            }
 
-                        ConfirmResult.Neutral -> shareLauncher.launch(
-                            Intent.createChooser(
-                                Intent(Intent.ACTION_SEND).apply {
-                                    type = "text/plain"
-                                    putExtra(Intent.EXTRA_TEXT, Starter.adbCommand)
-                                },
-                                share
+            Button(
+                modifier = Modifier.weight(1f),
+                onClick = {
+                    scope.launch {
+                        when (
+                            dialogDeveloper.awaitConfirm(
+                                title = title,
+                                content = content,
+                                markdown = true,
+                                confirm = confirm,
+                                dismiss = dismiss,
+                                neutral = neutral
                             )
-                        )
+                        ) {
+                            ConfirmResult.Confirmed -> {
+                                if (ClipboardUtil.put(context, Starter.adbCommand)) {
+                                    Toast.makeText(context, copied, Toast.LENGTH_SHORT).show()
+                                }
+                            }
 
-                        else -> Unit
+                            ConfirmResult.Neutral -> shareLauncher.launch(
+                                Intent.createChooser(
+                                    Intent(Intent.ACTION_SEND).apply {
+                                        type = "text/plain"
+                                        putExtra(Intent.EXTRA_TEXT, Starter.adbCommand)
+                                    },
+                                    share
+                                )
+                            )
+
+                            else -> Unit
+                        }
                     }
                 }
+            ) {
+                ActionLabel(Icons.Outlined.Code, title)
             }
-        ) {
-            ActionLabel(Icons.Outlined.Code, title)
         }
     }
 }

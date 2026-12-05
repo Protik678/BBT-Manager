@@ -65,10 +65,10 @@ const state = ref<"loading" | "ready" | "failed">("loading");
 const latest = computed(() => latestOf(releases.value));
 const older = computed(() => releases.value.filter((r) => r !== latest.value).slice(0, OLDER_SHOWN));
 
-// The app's own APKs are AxManager_<version>-release[-<abi>]_<build>.apk; anything else
+// The app's own APKs are BBT-Manager_<version>-release[-<abi>]_<build>.apk (or legacy AxManager_); anything else
 // attached to a release (demo apps, sample plugins) goes under Extras.
 function isApp(asset: Asset) {
-  return asset.name.startsWith("AxManager_") && asset.name.endsWith(".apk");
+  return (asset.name.startsWith("BBT-Manager_") || asset.name.startsWith("AxManager_")) && asset.name.endsWith(".apk");
 }
 function abiOf(asset: Asset): string {
   const m = asset.name.match(/-release-([a-z0-9_-]+?)_\d+\.apk$/);

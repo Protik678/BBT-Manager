@@ -12,7 +12,12 @@ defineProps<{ part: "badge" | "stats" | "credit" }>();
 
 const PROFILE = `https://github.com/${OWNER}`;
 const AVATAR = `${PROFILE}.png?size=160`;
-const AUTHOR_NAME = "FahrezRB";
+const AUTHOR_NAME = "Protik Mondal (MIKEY)";
+const BUY_ME_A_COFFEE = "https://buymeacoffee.com/bbtmikey";
+const TELEGRAM_CHANNEL = "https://t.me/BuildBetters";
+const TELEGRAM_SUPPORT = "https://t.me/BuildBetterDEV";
+const YOUTUBE_CHANNEL = "https://youtube.com/@bbtweaks?si=Z07bLmCavpGu-wgg";
+const DEV_EMAIL = "mailto:protikmondal453@gmail.com";
 
 const STRINGS = {
   en: {
@@ -22,14 +27,14 @@ const STRINGS = {
     stars: "stars",
     downloads: "downloads",
     forks: "forks",
-    madeBy: "Made with ♥ by",
-    about: "AxManager is designed, built and maintained by one developer. Every feature, the server, the app and this site, comes from the same hands.",
+    madeBy: "BuildBetter (BBT) · India",
+    about: "BBT Manager is developed and maintained by Protik Mondal (MIKEY), Independent Software Developer in India, under BuildBetter (BBT). Derived from AxManager (Apache License 2.0).",
     followers: "followers",
     repos: "repositories",
-    follow: "Follow on GitHub",
-    enjoying: "Enjoying AxManager?",
-    starAsk: "A star on GitHub takes one click, costs nothing, and helps more people find the project. It also tells me the work is worth continuing.",
-    star: "Star on GitHub",
+    follow: "GitHub (@Protik678)",
+    enjoying: "Support BuildBetter (BBT)",
+    starAsk: "Support continued development on Buy Me a Coffee, join our Telegram channels (@BuildBetters / @BuildBetterDEV), or watch guides on YouTube (@bbtweaks).",
+    star: "Buy Me a Coffee",
   },
   zh: {
     download: "/zh/download",
@@ -38,14 +43,14 @@ const STRINGS = {
     stars: "星标",
     downloads: "次下载",
     forks: "复刻",
-    madeBy: "用 ♥ 打造 · 作者",
-    about: "AxManager 由一位开发者独立设计、开发和维护。服务端、应用和这个网站，全都出自同一双手。",
+    madeBy: "BuildBetter (BBT) · India",
+    about: "BBT Manager 由印度独立开发者 Protik Mondal (MIKEY) 在 BuildBetter (BBT) 品牌下维护开发，基于 AxManager (Apache License 2.0)。",
     followers: "关注者",
     repos: "仓库",
-    follow: "在 GitHub 上关注",
-    enjoying: "喜欢 AxManager 吗？",
-    starAsk: "在 GitHub 上点一个星标只需一下，不花任何成本，却能让更多人发现这个项目，也让我知道这份工作值得继续。",
-    star: "在 GitHub 上点星标",
+    follow: "GitHub (@Protik678)",
+    enjoying: "支持 BuildBetter (BBT)",
+    starAsk: "通过 Buy Me a Coffee 支持持续开发，或加入 Telegram 频道 (@BuildBetters / @BuildBetterDEV) 获取帮助。",
+    star: "Buy Me a Coffee",
   },
 };
 
@@ -123,11 +128,15 @@ onMounted(() => {
         <svg class="ax-star-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z" /></svg>
         <h2 class="ax-credit-name">{{ t.enjoying }}</h2>
         <p class="ax-credit-about">{{ t.starAsk }}</p>
-        <a class="ax-btn brand" :href="REPO_PAGE" target="_blank" rel="noopener">
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z" /></svg>
-          {{ t.star }}
-          <span v-if="repoInfo" class="ax-btn-count">{{ repoInfo.stargazers_count.toLocaleString(lang) }}</span>
-        </a>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;">
+          <a class="ax-btn brand" :href="BUY_ME_A_COFFEE" target="_blank" rel="noopener">
+            {{ t.star }}
+          </a>
+          <a class="ax-btn alt" :href="TELEGRAM_CHANNEL" target="_blank" rel="noopener">Telegram</a>
+          <a class="ax-btn alt" :href="TELEGRAM_SUPPORT" target="_blank" rel="noopener">Support</a>
+          <a class="ax-btn alt" :href="YOUTUBE_CHANNEL" target="_blank" rel="noopener">YouTube</a>
+          <a class="ax-btn alt" :href="DEV_EMAIL">Email</a>
+        </div>
       </div>
     </div>
   </section>

@@ -1,11 +1,11 @@
 ---
 title: Activate
-description: Start AxManager from your browser over USB, without installing adb.
+description: Start BBT Manager from your browser over USB, without installing adb.
 ---
 
 # Activate from the browser
 
-Start AxManager from this page over USB. It runs the same command as [Start by connecting to a computer](./guide/user-manual.md#start-by-connecting-to-a-computer), but the browser talks to the device directly, so you don't need to install `adb`.
+Start BBT Manager from this page over USB. It runs the same command as [Start by connecting to a computer](./guide/user-manual.md#start-by-connecting-to-a-computer), but the browser talks to the device directly, so you don't need to install `adb`.
 
 <ClientOnly>
   <WebActivate />
@@ -13,7 +13,7 @@ Start AxManager from this page over USB. It runs the same command as [Start by c
 
 ## Steps
 
-1. Install AxManager on the device.
+1. Install BBT Manager on the device.
 2. Enable "**Developer Options**" and "**USB Debugging**" on the device ([how](./guide/start-computer.md#setting-adb)).
 3. Connect the device with a USB cable, then click **Connect** and pick it from the list.
 4. On the device, allow USB debugging when asked (check "**Always allow**").
@@ -21,7 +21,7 @@ Start AxManager from this page over USB. It runs the same command as [Start by c
 
 The steps need to be performed again after each reboot, like starting from a computer.
 
-If **TCP mode** is on in AxManager (the switch on its **TCP Debugging** card), the page first switches the device's ADB to TCP on that card's port, then starts the server, as the app does. ADB restarts for the switch, so the USB connection drops for a moment and the page reconnects by itself (allow USB debugging again if asked). Until the next reboot, the card's **Connect to TCP** can then start AxManager again without a computer.
+If **TCP mode** is on in BBT Manager (the switch on its **TCP Debugging** card), the page first switches the device's ADB to TCP on that card's port, then starts the server, as the app does. ADB restarts for the switch, so the USB connection drops for a moment and the page reconnects by itself (allow USB debugging again if asked). Until the next reboot, the card's **Connect to TCP** can then start BBT Manager again without a computer.
 
 ## Requirements
 
@@ -37,8 +37,8 @@ Chrome on Android works too: connect the device to another phone with an OTG cab
 
 After you allow USB debugging, the page:
 
-1. Asks AxManager for its TCP mode and port (`content call --uri content://frb.axeron.manager.server --method getTcpConfig`). When TCP mode is on and ADB isn't on that port yet, it switches ADB to it (`adb tcpip <port>`) and reconnects over USB, which ADB keeps serving.
-2. Runs `pm path frb.axeron.manager` to find where AxManager is installed.
+1. Asks BBT Manager for its TCP mode and port (`content call --uri content://com.buildbetter.manager.server --method getTcpConfig`). When TCP mode is on and ADB isn't on that port yet, it switches ADB to it (`adb tcpip <port>`) and reconnects over USB, which ADB keeps serving.
+2. Runs `pm path com.buildbetter.manager` to find where BBT Manager is installed.
 3. Runs `libaxeron.so` from that install, the same starter the app shows under **View Command**.
 4. Checks that `axeron_server` is running.
 

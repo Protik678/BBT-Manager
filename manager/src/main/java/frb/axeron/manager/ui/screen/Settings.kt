@@ -2,9 +2,11 @@ package frb.axeron.manager.ui.screen
 
 import android.content.Context
 import android.content.pm.PackageManager
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +24,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Coffee
@@ -34,11 +37,17 @@ import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material.icons.outlined.AdminPanelSettings
 import androidx.compose.material.icons.outlined.Bolt
+import androidx.compose.material.icons.outlined.Coffee
+import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Layers
+import androidx.compose.material.icons.outlined.PlayCircleOutline
 import androidx.compose.material.icons.outlined.PowerSettingsNew
+import androidx.compose.material.icons.outlined.Public
+import androidx.compose.material.icons.outlined.SupportAgent
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -83,7 +92,10 @@ import com.ramcosta.composedestinations.generated.destinations.ModuleStudioScree
 import com.ramcosta.composedestinations.generated.destinations.ProcessManagerScreenDestination
 import com.ramcosta.composedestinations.generated.destinations.SettingsEditorScreenDestination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
+import frb.axeron.manager.BuildConfig
 import frb.axeron.manager.R
+import frb.axeron.manager.data.BuildBetterMetadata
+import frb.axeron.manager.ui.util.ClipboardUtil
 import frb.axeron.manager.ui.component.AxCard
 import frb.axeron.manager.ui.component.AxCardShape
 import frb.axeron.manager.ui.component.AxPanelShape
@@ -343,6 +355,14 @@ fun SettingsScreen(navigator: DestinationsNavigator, viewModelGlobal: ViewModelG
                     },
                     showDivider = true
                 )
+
+                SettingsRow(
+                    iconVector = Icons.Outlined.Info,
+                    label = stringResource(R.string.settings_about, BuildBetterMetadata.APP_NAME),
+                    description = "${BuildBetterMetadata.BRAND_NAME} · ${BuildBetterMetadata.DEVELOPER_DISPLAY}",
+                    onClick = { showDevDialog = true },
+                    showDivider = true
+                )
             }
         }
     }
@@ -362,9 +382,16 @@ fun DeveloperInfo(
     showDialog: Boolean,
     onDismissRequest: () -> Unit
 ) {
+    val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
-    val upstreamGithubUrl = "https://github.com/fahrez182/AxManager"
-    val shizukuUrl = "https://github.com/RikkaApps/Shizuku"
+
+    fun openSafe(url: String, fallbackCopy: String? = null) {
+        val opened = runCatching { uriHandler.openUri(url) }.isSuccess
+        if (!opened && fallbackCopy != null) {
+            ClipboardUtil.put(context, fallbackCopy)
+            Toast.makeText(context, "Copied: $fallbackCopy", Toast.LENGTH_SHORT).show()
+        }
+    }
 
     if (showDialog) {
         ModalBottomSheet(
@@ -375,84 +402,263 @@ fun DeveloperInfo(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(24.dp),
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 28.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 Surface(
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.primaryContainer,
-                    modifier = Modifier.size(96.dp)
+                    modifier = Modifier.size(84.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             painter = painterResource(id = R.drawable.ic_bbt_logo),
-                            contentDescription = "BBT Manager",
+                            contentDescription = BuildBetterMetadata.APP_NAME,
                             tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(64.dp)
+                            modifier = Modifier.size(56.dp)
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
-
-                Text(
-                    text = "BBT Manager",
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = "BuildBetter (BBT) • Privileged System & Module Toolkit",
-                    fontSize = 13.sp,
-                    color = MaterialTheme.colorScheme.primary,
-                    textAlign = TextAlign.Center
-                )
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                Text(
-                    text = "Built on AxManager (Apache License 2.0) by fahrez182, incorporating components from Shizuku (RikkaApps), Magisk BusyBox & resetprop (topjohnwu), and KernelSU WebUI APIs.",
-                    textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f),
-                    modifier = Modifier.padding(horizontal = 12.dp)
-                )
-
-                Spacer(modifier = Modifier.height(20.dp))
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    FilledTonalButton(
-                        onClick = { uriHandler.openUri(upstreamGithubUrl) },
-                        modifier = Modifier.height(38.dp)
-                    ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_github),
-                            contentDescription = "Upstream AxManager",
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text("AxManager")
-                    }
+                    Text(
+                        text = BuildBetterMetadata.APP_NAME,
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "${BuildBetterMetadata.BRAND_NAME} · v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Medium,
+                        textAlign = TextAlign.Center
+                    )
+                }
 
-                    FilledTonalButton(
-                        onClick = { uriHandler.openUri(shizukuUrl) },
-                        modifier = Modifier.height(38.dp)
+                Surface(
+                    shape = AxPanelShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_github),
-                            contentDescription = "Shizuku",
-                            modifier = Modifier.size(20.dp)
+                        Text(
+                            text = "Developer & Brand Info",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.SemiBold
                         )
-                        Spacer(Modifier.width(8.dp))
-                        Text("Shizuku")
+                        AboutDetailRow("Application", BuildBetterMetadata.APP_NAME)
+                        AboutDetailRow("Brand", BuildBetterMetadata.BRAND_NAME)
+                        AboutDetailRow("Developer", BuildBetterMetadata.DEVELOPER_DISPLAY)
+                        AboutDetailRow("Developer Type", BuildBetterMetadata.DEVELOPER_TYPE)
+                        AboutDetailRow("Country", BuildBetterMetadata.COUNTRY)
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.14f))
+                        AboutLinkRow(
+                            icon = Icons.Outlined.Email,
+                            label = "Email",
+                            value = BuildBetterMetadata.EMAIL,
+                            onClick = {
+                                openSafe(BuildBetterMetadata.EMAIL_URI, BuildBetterMetadata.EMAIL)
+                            }
+                        )
                     }
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Surface(
+                    shape = AxPanelShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = "Official Links & Support",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        AboutLinkRow(
+                            icon = Icons.Outlined.Public,
+                            label = "Official Website",
+                            value = BuildBetterMetadata.WEBSITE_URL,
+                            onClick = { openSafe(BuildBetterMetadata.WEBSITE_URL) }
+                        )
+                        AboutLinkRow(
+                            iconPainter = painterResource(id = R.drawable.ic_github),
+                            label = "GitHub",
+                            value = "github.com/Protik678",
+                            onClick = { openSafe(BuildBetterMetadata.GITHUB_URL) }
+                        )
+                        AboutLinkRow(
+                            iconPainter = painterResource(id = R.drawable.ic_telegram),
+                            label = "Telegram Channel",
+                            value = "t.me/BuildBetters",
+                            onClick = { openSafe(BuildBetterMetadata.TELEGRAM_CHANNEL_URL) }
+                        )
+                        AboutLinkRow(
+                            icon = Icons.Outlined.SupportAgent,
+                            label = "Telegram Support",
+                            value = "t.me/BuildBetterDEV",
+                            onClick = { openSafe(BuildBetterMetadata.TELEGRAM_SUPPORT_URL) }
+                        )
+                        AboutLinkRow(
+                            icon = Icons.Outlined.PlayCircleOutline,
+                            label = "YouTube Channel",
+                            value = "youtube.com/@bbtweaks",
+                            onClick = { openSafe(BuildBetterMetadata.YOUTUBE_URL) }
+                        )
+                        AboutLinkRow(
+                            icon = Icons.Outlined.Coffee,
+                            label = "Support / Buy Me a Coffee",
+                            value = "buymeacoffee.com/bbtmikey",
+                            onClick = { openSafe(BuildBetterMetadata.BUY_ME_A_COFFEE_URL) }
+                        )
+                    }
+                }
+
+                Surface(
+                    shape = AxPanelShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text(
+                            text = "Credits & Open Source Licenses",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = "Built on AxManager (Apache License 2.0) by FahrezRB, incorporating components from Shizuku (RikkaApps, Apache 2.0), Magisk BusyBox & resetprop (topjohnwu, GPL v2/v3), and KernelSU WebUI APIs.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            FilledTonalButton(
+                                onClick = { openSafe(BuildBetterMetadata.UPSTREAM_AXMANAGER_URL) },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(38.dp)
+                            ) {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.ic_github),
+                                    contentDescription = "Upstream AxManager",
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text("AxManager")
+                            }
+
+                            FilledTonalButton(
+                                onClick = { openSafe(BuildBetterMetadata.UPSTREAM_SHIZUKU_URL) },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(38.dp)
+                            ) {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.ic_github),
+                                    contentDescription = "Shizuku",
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text("Shizuku")
+                            }
+                        }
+                    }
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun AboutDetailRow(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.End
+        )
+    }
+}
+
+@Composable
+private fun AboutLinkRow(
+    icon: ImageVector? = null,
+    iconPainter: androidx.compose.ui.graphics.painter.Painter? = null,
+    label: String,
+    value: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(AxPanelShape)
+            .clickable(onClick = onClick)
+            .padding(vertical = 6.dp, horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        if (icon != null) {
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp)
+            )
+        } else if (iconPainter != null) {
+            Icon(
+                painter = iconPainter,
+                contentDescription = label,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                text = value,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1
+            )
+        }
+        Icon(
+            imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+            modifier = Modifier.size(16.dp)
+        )
     }
 }
 

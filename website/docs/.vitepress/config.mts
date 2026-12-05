@@ -2,14 +2,14 @@ import { defineConfig } from "vitepress";
 import { withIcon } from "./theme/icons";
 
 // Link previews need absolute URLs.
-const SITE = "https://axmanager.app";
+const SITE = "https://bbt-manager.protikmondal453.workers.dev";
 
 // https://vitepress.dev/reference/site-config
 export default defineConfig({
   base: "/",
-  title: "AxManager",
+  title: "BBT Manager",
   description:
-    "AxManager is an Android application designed to provide deeper control over apps and the system.",
+    "BBT Manager by BuildBetter (BBT) is an Android application designed to provide deeper control over apps and the system.",
 
   head: [
     ["link", { rel: "icon", type: "image/png", href: "/favicon.png" }],
@@ -19,11 +19,11 @@ export default defineConfig({
     ["meta", { name: "theme-color", media: "(prefers-color-scheme: dark)", content: "#15120f" }],
     // The card a shared link shows (Open Graph, read by WhatsApp, Telegram, Discord, X...).
     ["meta", { property: "og:type", content: "website" }],
-    ["meta", { property: "og:site_name", content: "AxManager" }],
+    ["meta", { property: "og:site_name", content: "BBT Manager" }],
     ["meta", { property: "og:image", content: `${SITE}/og-image.png` }],
     ["meta", { property: "og:image:width", content: "1200" }],
     ["meta", { property: "og:image:height", content: "630" }],
-    ["meta", { property: "og:image:alt", content: "Axeron Manager" }],
+    ["meta", { property: "og:image:alt", content: "BBT Manager — BuildBetter (BBT)" }],
     ["meta", { name: "twitter:card", content: "summary_large_image" }],
     ["meta", { name: "twitter:image", content: `${SITE}/og-image.png` }],
   ],
@@ -45,7 +45,7 @@ export default defineConfig({
 
   // Shared by every locale.
   themeConfig: {
-    logo: { light: "/logo-light.svg", dark: "/logo-dark.svg", alt: "AxManager" },
+    logo: { light: "/logo-light.svg", dark: "/logo-dark.svg", alt: "BBT Manager" },
   },
 
   // 国际化配置
@@ -74,7 +74,7 @@ export default defineConfig({
             text: "Getting started",
             items: [
               {
-                text: withIcon("info", "What is Axeron Manager?"),
+                text: withIcon("info", "What is BBT Manager?"),
                 link: "/guide/what-is-axeron-manager",
               },
               { text: withIcon("shield", "Security in 3.0"), link: "/guide/security" },
@@ -122,7 +122,7 @@ export default defineConfig({
           },
         ],
         socialLinks: [
-          { icon: "github", link: "https://github.com/fahrez182/AxManager" },
+          { icon: "github", link: "https://github.com/Protik678" },
         ],
       }
     },
@@ -130,7 +130,7 @@ export default defineConfig({
       label: "简体中文",
       lang: "zh-CN",
       link: "/zh/",
-      description: "AxManager 是一款 Android 应用，让你更深入地控制应用和系统。",
+      description: "BBT Manager 是一款由 BuildBetter (BBT) 开发的 Android 应用，让你更深入地控制应用和系统。",
       themeConfig: {
         nav: [
           { text: "指南", link: "/zh/guide/what-is-axeron-manager" },
@@ -145,7 +145,7 @@ export default defineConfig({
             text: "入门",
             items: [
               {
-                text: withIcon("info", "什么是 Axeron Manager？"),
+                text: withIcon("info", "什么是 BBT Manager？"),
                 link: "/zh/guide/what-is-axeron-manager",
               },
               { text: withIcon("shield", "3.0 的安全更新"), link: "/zh/guide/security" },
@@ -187,7 +187,7 @@ export default defineConfig({
           },
         ],
         socialLinks: [
-          { icon: "github", link: "https://github.com/fahrez182/AxManager" },
+          { icon: "github", link: "https://github.com/Protik678" },
         ],
       }
     },
