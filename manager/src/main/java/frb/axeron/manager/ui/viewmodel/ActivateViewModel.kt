@@ -6,6 +6,10 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.os.Build
 import android.provider.Settings
 import android.util.Log
@@ -18,6 +22,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.topjohnwu.superuser.Shell
+import frb.axeron.adb.AdbMdns
 import frb.axeron.adb.AdbPairingService
 import frb.axeron.adb.util.AdbEnvironment
 import frb.axeron.api.Axeron
@@ -279,6 +284,125 @@ class ActivateViewModel : ViewModel() {
     }
 
 
+    enum class ConnectionStage(val label: String) {
+        DISCONNECTED("Disconnected"),
+        PAIRING("Pairing"),
+        CONNECTING("Connecting"),
+        CONNECTED("Connected"),
+        STARTING_SERVER("Starting Server"),
+        SERVER_RUNNING("Server Running"),
+        CONNECTION_LOST("Connection Lost"),
+        ACTIVATION_FAILED("Activation Failed")
+    }
+
+    enum class PairingState(val label: String) {
+        IDLE("Ready"),
+        PAIRING("Pairing…"),
+        PAIRED("Paired"),
+        FAILED("Failed")
+    }
+
+    var connectionStage by mutableStateOf(
+        if (Axeron.pingBinder() && !releaseIfRefused() && Axeron.getAxeronInfo().isRunning())
+            ConnectionStage.SERVER_RUNNING
+        else ConnectionStage.DISCONNECTED
+    )
+        private set
+
+    var pairingState by mutableStateOf(PairingState.IDLE)
+        private set
+
+    var lastErrorMessage by mutableStateOf<String?>(null)
+        private set
+
+    var isWifiConnected by mutableStateOf(false)
+        private set
+
+    var isWirelessDebuggingEnabled by mutableStateOf(false)
+        private set
+
+    var rootAvailable by mutableStateOf<Boolean?>(null)
+        private set
+
+    var detectedPairingPort by mutableStateOf(-1)
+        private set
+
+    var detectedConnectPort by mutableStateOf(-1)
+        private set
+
+    private var networkCallbackRegistered = false
+    private var lastObservedRunning = false
+
+    fun refreshDiagnostics(context: Context) {
+        isWifiConnected = AdbEnvironment.isWifiConnected(context)
+        isWirelessDebuggingEnabled = runCatching {
+            Settings.Global.getInt(context.contentResolver, "adb_wifi_enabled", 0) == 1
+        }.getOrDefault(false)
+
+        if (!networkCallbackRegistered) {
+            networkCallbackRegistered = true
+            runCatching {
+                val cm = context.applicationContext.getSystemService(ConnectivityManager::class.java)
+                val req = NetworkRequest.Builder()
+                    .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+                    .build()
+                cm.registerNetworkCallback(req, object : ConnectivityManager.NetworkCallback() {
+                    override fun onAvailable(network: Network) {
+                        viewModelScope.launch(Dispatchers.Main) {
+                            isWifiConnected = true
+                        }
+                    }
+
+                    override fun onLost(network: Network) {
+                        viewModelScope.launch(Dispatchers.Main) {
+                            isWifiConnected = AdbEnvironment.isWifiConnected(context.applicationContext)
+                            if (!isWifiConnected && (connectionStage == ConnectionStage.PAIRING ||
+                                        connectionStage == ConnectionStage.CONNECTING ||
+                                        connectionStage == ConnectionStage.CONNECTED)
+                            ) {
+                                connectionStage = ConnectionStage.CONNECTION_LOST
+                                lastErrorMessage = "Wi-Fi connection lost during ADB activation"
+                                ActivationLog.warn("Wi-Fi network lost or changed during activation")
+                            }
+                        }
+                    }
+                })
+            }
+        }
+
+        if (rootAvailable == null) {
+            viewModelScope.launch(Dispatchers.IO) {
+                val detected = runCatching {
+                    listOf("/system/bin/su", "/system/xbin/su", "/sbin/su", "/su/bin/su")
+                        .any { File(it).exists() } || Shell.isAppGrantedRoot() == true
+                }.getOrDefault(false)
+                withContext(Dispatchers.Main) {
+                    rootAvailable = detected
+                }
+            }
+        }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.R)
+    fun observeMdnsPorts(context: Context): () -> Unit {
+        val pairMdns = AdbMdns(context, AdbMdns.TLS_PAIRING) { port ->
+            detectedPairingPort = port
+        }.apply {
+            indefinite = true
+            runCatching { start() }
+        }
+        val connectMdns = AdbMdns(context, AdbMdns.TLS_CONNECT) { port ->
+            detectedConnectPort = port
+        }.apply {
+            indefinite = true
+            runCatching { start() }
+        }
+        return {
+            runCatching { pairMdns.stop() }
+            runCatching { connectMdns.stop() }
+        }
+    }
+
     sealed class ActivateStatus {
         object Disable : ActivateStatus()
         class NeedExtraStep(val axeronInfo: AxeronInfo) : ActivateStatus()
@@ -356,6 +480,9 @@ class ActivateViewModel : ViewModel() {
                         activateStatus is ActivateStatus.Updating && updateJob?.isActive == true
                 axeronInfo = when (status) {
                     is ActivateStatus.Running -> {
+                        lastObservedRunning = true
+                        connectionStage = ConnectionStage.SERVER_RUNNING
+                        lastErrorMessage = null
                         checkShizukuIntercept()
                         // Re-apply the PATH preference on every (re)connect.
                         Axeron.setPreferSystemBinaries(AxeronSettings.getPreferSystemBinaries())
@@ -365,14 +492,27 @@ class ActivateViewModel : ViewModel() {
                     }
 
                     is ActivateStatus.Updating -> {
+                        connectionStage = ConnectionStage.STARTING_SERVER
                         status.axeronInfo
                     }
 
                     is ActivateStatus.NeedExtraStep -> {
+                        lastObservedRunning = true
+                        connectionStage = ConnectionStage.SERVER_RUNNING
                         status.axeronInfo
                     }
 
                     else -> {
+                        if (!isStillUpdating && !tryActivate) {
+                            if (lastObservedRunning && connectionStage == ConnectionStage.SERVER_RUNNING) {
+                                connectionStage = ConnectionStage.CONNECTION_LOST
+                            } else if (connectionStage != ConnectionStage.ACTIVATION_FAILED &&
+                                connectionStage != ConnectionStage.CONNECTION_LOST
+                            ) {
+                                connectionStage = ConnectionStage.DISCONNECTED
+                            }
+                            lastObservedRunning = false
+                        }
                         if (isStillUpdating) {
                             (activateStatus as ActivateStatus.Updating).axeronInfo
                         } else {
@@ -435,12 +575,16 @@ class ActivateViewModel : ViewModel() {
             setTryToActivate(true)
 
             ActivationLog.info("Requesting root access…")
+            connectionStage = ConnectionStage.CONNECTING
             if (!Shell.getShell().isRoot) {
                 ActivationLog.error("Root access wasn't granted (no su, or the request was denied)")
+                connectionStage = ConnectionStage.ACTIVATION_FAILED
+                lastErrorMessage = "Root permission denied or su unavailable"
                 Shell.getCachedShell()?.close()
                 return@withContext ACTIVATE_FAILED
             }
             ActivationLog.success("Root access granted")
+            connectionStage = ConnectionStage.STARTING_SERVER
 
             val command = if (mode == AxeronSettings.LaunchMethod.ROOT_AS_SHELL) {
                 "su 2000 -c \"${Starter.internalCommand}\""
@@ -461,10 +605,14 @@ class ActivateViewModel : ViewModel() {
                 ACTIVATE_SUCCESS
             } else {
                 ActivationLog.error("Starter exited with code ${result.code}")
+                connectionStage = ConnectionStage.ACTIVATION_FAILED
+                lastErrorMessage = "Starter exited with code ${result.code}"
                 ACTIVATE_FAILED
             }
         }.getOrElse {
             ActivationLog.error("Root activation failed", it)
+            connectionStage = ConnectionStage.ACTIVATION_FAILED
+            lastErrorMessage = it.message ?: "Root activation failed"
             ACTIVATE_FAILED
         }.also {
             Shell.getCachedShell()?.close()
@@ -479,11 +627,130 @@ class ActivateViewModel : ViewModel() {
     }
 
     @RequiresApi(Build.VERSION_CODES.R)
+    suspend fun pairAndConnectManual(
+        context: Context,
+        pairingPort: Int,
+        pairingCode: String,
+        connectPort: Int?
+    ): AdbStateInfo = withContext(Dispatchers.IO) {
+        if (tryActivate) return@withContext AdbStateInfo.Process("Trying to activate")
+        setTryToActivate(true)
+        lastErrorMessage = null
+        try {
+            connectionStage = ConnectionStage.PAIRING
+            pairingState = PairingState.PAIRING
+            val pairOutcome = AdbStarter.pairWireless(context, pairingPort, pairingCode)
+            if (pairOutcome !is AdbStateInfo.Success) {
+                pairingState = PairingState.FAILED
+                connectionStage = ConnectionStage.ACTIVATION_FAILED
+                lastErrorMessage = pairOutcome.message
+                return@withContext pairOutcome
+            }
+            pairingState = PairingState.PAIRED
+            connectionStage = ConnectionStage.CONNECTING
+
+            val resultChannel = kotlinx.coroutines.channels.Channel<AdbStateInfo>(1)
+            val targetPort = connectPort?.takeIf { it in 1024..65535 }
+            if (targetPort != null) {
+                AdbStarter.startAdbClient(
+                    context = context,
+                    port = targetPort,
+                    onStep = { step ->
+                        when (step) {
+                            frb.axeron.manager.adb.ActivationStep.CONNECT ->
+                                connectionStage = ConnectionStage.CONNECTED
+                            frb.axeron.manager.adb.ActivationStep.STARTER,
+                            frb.axeron.manager.adb.ActivationStep.SERVER ->
+                                connectionStage = ConnectionStage.STARTING_SERVER
+                            else -> Unit
+                        }
+                    },
+                    result = { resultChannel.trySend(it) }
+                )
+            } else {
+                AdbStarter.startAdbWireless(
+                    context = context,
+                    onStep = { step ->
+                        when (step) {
+                            frb.axeron.manager.adb.ActivationStep.CONNECT ->
+                                connectionStage = ConnectionStage.CONNECTED
+                            frb.axeron.manager.adb.ActivationStep.STARTER,
+                            frb.axeron.manager.adb.ActivationStep.SERVER ->
+                                connectionStage = ConnectionStage.STARTING_SERVER
+                            else -> Unit
+                        }
+                    },
+                    result = { resultChannel.trySend(it) }
+                )
+            }
+
+            val outcome = withTimeoutOrNull(15000) { resultChannel.receive() }
+                ?: AdbStateInfo.Failed("Timeout waiting for ADB connection")
+            if (outcome !is AdbStateInfo.Success) {
+                connectionStage = ConnectionStage.ACTIVATION_FAILED
+                lastErrorMessage = outcome.message
+            } else {
+                connectionStage = ConnectionStage.STARTING_SERVER
+            }
+            outcome
+        } finally {
+            setTryToActivate(false)
+        }
+    }
+
+    suspend fun connectToPortManual(
+        context: Context,
+        connectPort: Int
+    ): AdbStateInfo = withContext(Dispatchers.IO) {
+        if (connectPort !in 1024..65535) {
+            val msg = "Connection port must be between 1024 and 65535"
+            lastErrorMessage = msg
+            connectionStage = ConnectionStage.ACTIVATION_FAILED
+            return@withContext AdbStateInfo.Failed(msg)
+        }
+        if (tryActivate) return@withContext AdbStateInfo.Process("Trying to activate")
+        setTryToActivate(true)
+        lastErrorMessage = null
+        connectionStage = ConnectionStage.CONNECTING
+        try {
+            val resultChannel = kotlinx.coroutines.channels.Channel<AdbStateInfo>(1)
+            AdbStarter.startAdbClient(
+                context = context,
+                port = connectPort,
+                onStep = { step ->
+                    when (step) {
+                        frb.axeron.manager.adb.ActivationStep.CONNECT ->
+                            connectionStage = ConnectionStage.CONNECTED
+                        frb.axeron.manager.adb.ActivationStep.STARTER,
+                        frb.axeron.manager.adb.ActivationStep.SERVER ->
+                            connectionStage = ConnectionStage.STARTING_SERVER
+                        else -> Unit
+                    }
+                },
+                result = { resultChannel.trySend(it) }
+            )
+            val outcome = withTimeoutOrNull(15000) { resultChannel.receive() }
+                ?: AdbStateInfo.Failed("Timeout waiting for ADB connection on port $connectPort")
+            if (outcome !is AdbStateInfo.Success) {
+                connectionStage = ConnectionStage.ACTIVATION_FAILED
+                lastErrorMessage = outcome.message
+            } else {
+                connectionStage = ConnectionStage.STARTING_SERVER
+            }
+            outcome
+        } finally {
+            setTryToActivate(false)
+        }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.R)
     suspend fun startAdbWireless(
         context: Context
     ): AdbStateInfo = withContext(Dispatchers.IO) {
         if (tryActivate) return@withContext AdbStateInfo.Process("Trying to activate")
         setTryToActivate(true)
+        lastErrorMessage = null
+        connectionStage = ConnectionStage.CONNECTING
         resetStatus()
 
         // An app can't switch Wi-Fi on, so the user does, in Wi-Fi settings; the attempt goes on
@@ -497,6 +764,8 @@ class ActivateViewModel : ViewModel() {
             }
             if (connected != true) {
                 ActivationLog.error("Wi-Fi wasn't connected within ${WIFI_WAIT_MS / 1000} s")
+                connectionStage = ConnectionStage.ACTIVATION_FAILED
+                lastErrorMessage = "Wi-Fi is required for Wireless Debugging"
                 return@withContext AdbStateInfo.Failed("WiFi is required")
             }
             ActivationLog.success("Wi-Fi is connected")
@@ -504,7 +773,19 @@ class ActivateViewModel : ViewModel() {
 
         val resultChannel = kotlinx.coroutines.channels.Channel<AdbStateInfo>(1)
         val job = launch {
-            AdbStarter.startAdbWireless(context) {
+            AdbStarter.startAdbWireless(
+                context = context,
+                onStep = { step ->
+                    when (step) {
+                        frb.axeron.manager.adb.ActivationStep.CONNECT ->
+                            connectionStage = ConnectionStage.CONNECTED
+                        frb.axeron.manager.adb.ActivationStep.STARTER,
+                        frb.axeron.manager.adb.ActivationStep.SERVER ->
+                            connectionStage = ConnectionStage.STARTING_SERVER
+                        else -> Unit
+                    }
+                }
+            ) {
                 resultChannel.trySend(it)
             }
         }
@@ -513,6 +794,13 @@ class ActivateViewModel : ViewModel() {
             resultChannel.receive()
         } ?: AdbStateInfo.Failed("Timeout waiting for connection").also {
             ActivationLog.error("Timed out after 15 s waiting for wireless debugging")
+        }
+
+        if (result !is AdbStateInfo.Success) {
+            connectionStage = ConnectionStage.ACTIVATION_FAILED
+            lastErrorMessage = result.message
+        } else {
+            connectionStage = ConnectionStage.STARTING_SERVER
         }
 
         job.cancel()
@@ -524,19 +812,41 @@ class ActivateViewModel : ViewModel() {
     ): AdbStateInfo = withContext(Dispatchers.IO) {
         if (tryActivate) return@withContext AdbStateInfo.Process("Trying to activate")
         setTryToActivate(true)
+        lastErrorMessage = null
+        connectionStage = ConnectionStage.CONNECTING
         try {
             resetStatus()
 
             val tcpPort = AdbEnvironment.getAdbTcpPort()
 
             val resultChannel = kotlinx.coroutines.channels.Channel<AdbStateInfo>(1)
-            AdbStarter.startAdbClient(context, tcpPort) {
+            AdbStarter.startAdbClient(
+                context = context,
+                port = tcpPort,
+                onStep = { step ->
+                    when (step) {
+                        frb.axeron.manager.adb.ActivationStep.CONNECT ->
+                            connectionStage = ConnectionStage.CONNECTED
+                        frb.axeron.manager.adb.ActivationStep.STARTER,
+                        frb.axeron.manager.adb.ActivationStep.SERVER ->
+                            connectionStage = ConnectionStage.STARTING_SERVER
+                        else -> Unit
+                    }
+                }
+            ) {
                 resultChannel.trySend(it)
             }
-            withTimeoutOrNull(15000) { resultChannel.receive() }
+            val outcome = withTimeoutOrNull(15000) { resultChannel.receive() }
                 ?: AdbStateInfo.Failed("Timeout waiting for connection").also {
                     ActivationLog.error("Timed out after 15 s waiting for adbd on TCP")
                 }
+            if (outcome !is AdbStateInfo.Success) {
+                connectionStage = ConnectionStage.ACTIVATION_FAILED
+                lastErrorMessage = outcome.message
+            } else {
+                connectionStage = ConnectionStage.STARTING_SERVER
+            }
+            outcome
         } finally {
             setTryToActivate(false)
         }

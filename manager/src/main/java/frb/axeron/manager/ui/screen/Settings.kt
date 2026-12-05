@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Coffee
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FolderDelete
@@ -78,6 +79,7 @@ import com.ramcosta.composedestinations.annotation.RootGraph
 import com.ramcosta.composedestinations.generated.destinations.AppearanceScreenDestination
 import com.ramcosta.composedestinations.generated.destinations.DeveloperScreenDestination
 import com.ramcosta.composedestinations.generated.destinations.FlashScreenDestination
+import com.ramcosta.composedestinations.generated.destinations.ModuleStudioScreenDestination
 import com.ramcosta.composedestinations.generated.destinations.ProcessManagerScreenDestination
 import com.ramcosta.composedestinations.generated.destinations.SettingsEditorScreenDestination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
@@ -85,17 +87,20 @@ import frb.axeron.manager.R
 import frb.axeron.manager.ui.component.AxCard
 import frb.axeron.manager.ui.component.AxCardShape
 import frb.axeron.manager.ui.component.AxPanelShape
+import frb.axeron.manager.ui.component.ConfirmResult
 import frb.axeron.manager.ui.component.IconBadge
 import frb.axeron.manager.ui.component.SectionHeader
 import frb.axeron.manager.ui.component.SettingsDivider
 import frb.axeron.manager.ui.component.SettingsGroup
 import frb.axeron.manager.ui.component.SettingsRow
 import frb.axeron.manager.ui.component.StatusPill
+import frb.axeron.manager.ui.component.rememberConfirmDialog
 import frb.axeron.manager.ui.util.LocalFloatingBarInset
 import frb.axeron.manager.ui.viewmodel.ViewModelGlobal
 import frb.axeron.shared.AxeronApiConstant
 import frb.axeron.shared.PathHelper
 import frb.axeron.server.ServerConstants
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Destination<RootGraph>
@@ -109,6 +114,9 @@ fun SettingsScreen(navigator: DestinationsNavigator, viewModelGlobal: ViewModelG
     var showDevDialog by remember { mutableStateOf(false) }
     var showResetDialog by remember { mutableStateOf(false) }
     var showQuickSettings by remember { mutableStateOf(false) }
+    val confirmDialog = rememberConfirmDialog()
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val context = LocalContext.current
     if (showQuickSettings) {
         QuickSettingsSheet(onDismissRequest = { showQuickSettings = false })
     }
@@ -203,7 +211,7 @@ fun SettingsScreen(navigator: DestinationsNavigator, viewModelGlobal: ViewModelG
                         onSwitchChange = { activateViewModel.updateStealth(context, it) }
                     )
                     SettingsRow(
-                        iconPainter = painterResource(R.drawable.ic_axeron),
+                        iconPainter = painterResource(R.drawable.ic_bbt_logo),
                         label = stringResource(R.string.axeron_permission),
                         description = if (activateViewModel.isShizukuActive && !shizukuAppInstalled) {
                             stringResource(R.string.axeron_permission_desc) + "\n\n" +
@@ -294,16 +302,45 @@ fun SettingsScreen(navigator: DestinationsNavigator, viewModelGlobal: ViewModelG
                 }
 
                 SettingsRow(
+                    iconVector = Icons.Filled.Code,
+                    label = "BBT Module Studio",
+                    description = "Create, edit, validate and build plugin ZIPs",
+                    onClick = { navigator.navigate(ModuleStudioScreenDestination) },
+                    showDivider = axeronRunning
+                )
+
+                SettingsRow(
                     iconVector = Icons.Filled.Palette,
                     label = stringResource(R.string.appearance),
                     onClick = { navigator.navigate(AppearanceScreenDestination) },
-                    showDivider = axeronRunning
+                    showDivider = true
                 )
 
                 SettingsRow(
                     iconVector = Icons.Filled.BugReport,
                     label = stringResource(R.string.developer),
                     onClick = { navigator.navigate(DeveloperScreenDestination) },
+                    showDivider = true
+                )
+
+                SettingsRow(
+                    iconVector = Icons.Filled.RestartAlt,
+                    label = "Reset App Settings",
+                    description = "Restore theme, accent, startup, and developer preferences",
+                    onClick = {
+                        scope.launch {
+                            val res = confirmDialog.awaitConfirm(
+                                title = "Reset App Settings?",
+                                content = "All BBT Manager appearance, startup, and developer preferences will return to defaults.",
+                                confirm = "Reset",
+                                dismiss = "Cancel"
+                            )
+                            if (res == ConfirmResult.Confirmed) {
+                                settings.resetAllSettings()
+                                android.widget.Toast.makeText(context, "Settings reset to defaults", android.widget.Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    },
                     showDivider = true
                 )
             }
@@ -326,9 +363,8 @@ fun DeveloperInfo(
     onDismissRequest: () -> Unit
 ) {
     val uriHandler = LocalUriHandler.current
-    val githubUrl = "https://github.com/fahrez182"
-    val telegramUrl = "https://t.me/fahrezone"
-    val sociabuzzUrl = "https://sociabuzz.com/fahrezone/tribe"
+    val upstreamGithubUrl = "https://github.com/fahrez182/AxManager"
+    val shizukuUrl = "https://github.com/RikkaApps/Shizuku"
 
     if (showDialog) {
         ModalBottomSheet(
@@ -343,97 +379,75 @@ fun DeveloperInfo(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(110.dp)
-                        .shadow(8.dp, CircleShape)
-                        .clip(CircleShape)
-                        .background(Color(0xFF303030)),
-                    contentAlignment = Alignment.Center
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    modifier = Modifier.size(96.dp)
                 ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.fahrez182),
-                        contentDescription = "Developer Profile Picture",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .clip(CircleShape)
-                            .background(Color(0xFF303030))
-                    )
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_bbt_logo),
+                            contentDescription = "BBT Manager",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(64.dp)
+                        )
+                    }
                 }
-
 
                 Spacer(modifier = Modifier.height(16.dp))
 
                 Text(
-                    text = "fahrez182 (FahrezONE)",
-                    fontSize = 20.sp,
+                    text = "BBT Manager",
+                    fontSize = 22.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = stringResource(R.string.developer_and_maintainer),
-                    fontSize = 15.sp,
-                    color = MaterialTheme.colorScheme.primary
+                    text = "BuildBetter (BBT) • Privileged System & Module Toolkit",
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.primary,
+                    textAlign = TextAlign.Center
                 )
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(14.dp))
 
                 Text(
-                    text = "“Everything is an Idea”",
+                    text = "Built on AxManager (Apache License 2.0) by fahrez182, incorporating components from Shizuku (RikkaApps), Magisk BusyBox & resetprop (topjohnwu), and KernelSU WebUI APIs.",
                     textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f),
-                    modifier = Modifier.padding(horizontal = 16.dp)
+                    modifier = Modifier.padding(horizontal = 12.dp)
                 )
 
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(20.dp))
 
                 Row(
-                    modifier = Modifier
-                        .padding(top = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    // Tombol GitHub
                     FilledTonalButton(
-                        onClick = { uriHandler.openUri(githubUrl) },
+                        onClick = { uriHandler.openUri(upstreamGithubUrl) },
                         modifier = Modifier.height(38.dp)
                     ) {
                         Icon(
                             painter = painterResource(id = R.drawable.ic_github),
-                            contentDescription = "GitHub",
+                            contentDescription = "Upstream AxManager",
                             modifier = Modifier.size(20.dp)
                         )
                         Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.github))
+                        Text("AxManager")
                     }
 
-                    // Tombol Telegram
                     FilledTonalButton(
-                        onClick = { uriHandler.openUri(telegramUrl) },
+                        onClick = { uriHandler.openUri(shizukuUrl) },
                         modifier = Modifier.height(38.dp)
                     ) {
                         Icon(
-                            painter = painterResource(id = R.drawable.ic_telegram),
-                            contentDescription = "Telegram",
+                            painter = painterResource(id = R.drawable.ic_github),
+                            contentDescription = "Shizuku",
                             modifier = Modifier.size(20.dp)
                         )
                         Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.telegram))
+                        Text("Shizuku")
                     }
-                }
-                Spacer(modifier = Modifier.height(16.dp))
-
-                FilledTonalButton(
-                    onClick = { uriHandler.openUri(sociabuzzUrl) },
-                    modifier = Modifier.height(38.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Coffee,
-                        contentDescription = "Support / Donate",
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.support_or_donate))
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))

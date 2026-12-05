@@ -9,6 +9,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import frb.axeron.api.Axeron
+import frb.axeron.manager.data.SettingsAccess
 import frb.axeron.manager.data.SettingsRepository
 import frb.axeron.manager.data.SettingsRepository.SettingType
 import frb.axeron.shared.AxeronApiConstant.server.APPEND_ONLY_ENV
@@ -159,8 +161,65 @@ class SettingsEditorViewModel(application: Application) : AndroidViewModel(appli
     var lastError: String? = null
         private set
 
-    suspend fun put(type: SettingType, key: String, value: String): Boolean =
-        write(type) { repository.putValue(type, key, value) }
+    /** Verified read -> write -> re-read summary of the last successful apply. */
+    var lastApplySummary: String? = null
+        private set
+
+    fun validateSetting(type: SettingType, key: String, value: String): String? {
+        val k = key.trim()
+        if (k.isEmpty()) return "Setting key cannot be empty"
+        if (k.contains('\u0000') || value.contains('\u0000')) return "Null characters are not allowed"
+        if (k.any { it.isWhitespace() }) return "Setting key cannot contain whitespace"
+        if (type == SettingType.AXERON_ENV && !Regex("^[A-Za-z_][A-Za-z0-9_]*$").matches(k)) {
+            return "Environment variable name must match [A-Za-z_][A-Za-z0-9_]*"
+        }
+        return null
+    }
+
+    suspend fun put(type: SettingType, key: String, value: String): Boolean {
+        lastError = null
+        lastApplySummary = null
+
+        val validationError = validateSetting(type, key, value)
+        if (validationError != null) {
+            lastError = validationError
+            return false
+        }
+
+        val app = getApplication<Application>()
+        if (!SettingsAccess.canWrite(app, type) &&
+            !((type == SettingType.ANDROID_PROP || type == SettingType.AXERON_ENV) && Axeron.pingBinder())
+        ) {
+            lastError = when (type) {
+                SettingType.ANDROID_PROP -> "Server required (and root for read-only system properties)"
+                SettingType.AXERON_ENV -> "Privileged server is not running"
+                else -> "Missing permission to write ${type.name.lowercase()} settings"
+            }
+            return false
+        }
+
+        return write(type) {
+            val before = repository.getValue(type, key)
+            val applied = repository.putValue(type, key, value)
+            if (!applied) {
+                lastError = if (type == SettingType.ANDROID_PROP &&
+                    !runCatching { Axeron.getAxeronInfo().isRoot() }.getOrDefault(false)
+                ) {
+                    "Permission denied: changing protected system properties requires Root mode"
+                } else {
+                    "Write rejected by Android (${type.name.lowercase()})"
+                }
+                return@write false
+            }
+            val after = repository.getValue(type, key)
+            if (after != null && after != value && type != SettingType.AXERON_ENV) {
+                lastError = "Value did not persist (current='$after'; key may be read-only or restricted)"
+                return@write false
+            }
+            lastApplySummary = "$key: ${before ?: "<unset>"} -> ${after ?: value}"
+            true
+        }
+    }
 
     suspend fun delete(type: SettingType, key: String): Boolean =
         write(type) { repository.deleteValue(type, key) }

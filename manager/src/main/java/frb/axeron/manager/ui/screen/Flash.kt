@@ -76,6 +76,8 @@ import frb.axeron.api.AxeronPluginService
 import frb.axeron.api.AxeronPluginService.flashPlugin
 import frb.axeron.api.core.AxeronSettings
 import frb.axeron.manager.R
+import androidx.compose.runtime.produceState
+import frb.axeron.manager.data.PluginArchiveValidator
 import frb.axeron.manager.ui.component.AxSnackBarHost
 import frb.axeron.manager.ui.component.AxTopAppBar
 import frb.axeron.manager.ui.component.KeyEventBlocker
@@ -164,11 +166,18 @@ fun InstallDialog(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
+                val context = LocalContext.current
                 val installers = remember {
                     mutableStateListOf<PluginInstaller>().apply {
                         addAll(flashIt.installers)
                     }
                 }
+                val reports by produceState<List<PluginArchiveValidator.Report>>(emptyList(), flashIt) {
+                    value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        flashIt.installers.map { PluginArchiveValidator.validate(context, it.uri) }
+                    }
+                }
+                val allValid = reports.isNotEmpty() && reports.all { it.valid }
 
                 LazyColumn(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -178,6 +187,7 @@ fun InstallDialog(
                 ) {
                     items(installers.size) { index ->
                         val pluginInstaller = installers[index]
+                        val report = reports.getOrNull(index)
 
                         ElevatedCard(
                             modifier = Modifier.fillMaxWidth(),
@@ -185,50 +195,74 @@ fun InstallDialog(
                                 containerColor = MaterialTheme.colorScheme.surfaceContainerLow
                             )
                         ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(14.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-
-                                // ICON
-                                Icon(
-                                    imageVector = Icons.Outlined.Extension,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(28.dp)
-                                )
-
-                                Spacer(modifier = Modifier.width(12.dp))
-
-                                // TEXT INFO
-                                Column(
-                                    modifier = Modifier.weight(1f)
+                            Column(modifier = Modifier.fillMaxWidth().padding(14.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text(
-                                        text = pluginInstaller.uri.resolveDisplayName(LocalContext.current),
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        maxLines = 1
+                                    // ICON
+                                    Icon(
+                                        imageVector = Icons.Outlined.Extension,
+                                        contentDescription = null,
+                                        tint = if (report?.valid == false) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(28.dp)
                                     )
-                                    Text(
-                                        text = if (pluginInstaller.autoEnable)
-                                            stringResource(R.string.auto_enable_plugin)
-                                        else
-                                            stringResource(R.string.manual_enable_plugin),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+
+                                    Spacer(modifier = Modifier.width(12.dp))
+
+                                    // TEXT INFO
+                                    Column(
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Text(
+                                            text = report?.moduleName?.takeIf { it.isNotBlank() }
+                                                ?: pluginInstaller.uri.resolveDisplayName(context),
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            maxLines = 1
+                                        )
+                                        Text(
+                                            text = if (pluginInstaller.autoEnable)
+                                                stringResource(R.string.auto_enable_plugin)
+                                            else
+                                                stringResource(R.string.manual_enable_plugin),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+
+                                    // SWITCH
+                                    Switch(
+                                        checked = pluginInstaller.autoEnable,
+                                        onCheckedChange = { checked ->
+                                            installers[index] =
+                                                pluginInstaller.copy(autoEnable = checked)
+                                        }
                                     )
                                 }
-
-                                // SWITCH
-                                Switch(
-                                    checked = pluginInstaller.autoEnable,
-                                    onCheckedChange = { checked ->
-                                        installers[index] =
-                                            pluginInstaller.copy(autoEnable = checked)
+                                if (report != null) {
+                                    if (report.moduleId.isNotBlank()) {
+                                        Spacer(Modifier.height(6.dp))
+                                        Text(
+                                            text = "ID: ${report.moduleId} • ${report.version.ifBlank { "v?" }} • ${report.entryCount} entries",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
                                     }
-                                )
+                                    report.errors.forEach { err ->
+                                        Text(
+                                            text = "Error: $err",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.error
+                                        )
+                                    }
+                                    report.warnings.forEach { warn ->
+                                        Text(
+                                            text = "Warning: $warn",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.tertiary
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -245,6 +279,7 @@ fun InstallDialog(
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     TextButton(
+                        enabled = allValid,
                         onClick = {
                             onConfirm(FlashIt.FlashPlugins(installers))
                         }
@@ -338,9 +373,9 @@ fun FlashScreen(
         is FlashIt.PluginAction -> flashIt.plugin.prop.name
     }
     val logPrefix = when (flashIt) {
-        is FlashIt.FlashPlugins -> "AxManager_install_log"
-        is FlashIt.FlashUninstall -> "AxManager_uninstall_log"
-        is FlashIt.PluginAction -> "AxManager_action_log"
+        is FlashIt.FlashPlugins -> "BBT_Manager_install_log"
+        is FlashIt.FlashUninstall -> "BBT_Manager_uninstall_log"
+        is FlashIt.PluginAction -> "BBT_Manager_action_log"
     }
 
     val scope = rememberCoroutineScope()

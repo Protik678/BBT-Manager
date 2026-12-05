@@ -1,3 +1,13 @@
+BBT Manager (BuildBetter / BBT)
+Copyright 2026 BuildBetter (BBT)
+
+This distribution is a modified fork of AxManager (https://github.com/fahrez182/AxManager),
+licensed under the Apache License, Version 2.0 (see LICENSE). Modifications by BuildBetter
+include BBT Manager rebranding, dedicated connection state telemetry, BBT Module Studio,
+redesigned technical dashboard, and security/validation hardening.
+
+Original upstream notices preserved below:
+
 AxManager
 Copyright 2025-2026 FahrezRB
 

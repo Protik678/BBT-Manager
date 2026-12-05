@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="orange">#D3460E</color>
-    <color name="grey_background">#101010</color>
+    <color name="orange">#0EA5E9</color>
+    <color name="bbt_primary">#38BDF8</color>
+    <color name="bbt_secondary">#2DD4BF</color>
+    <color name="grey_background">#0D1117</color>
     <color name="grey">#181818</color>
     <color name="grey_light">#1E1E1E</color>
     <color name="grey_light_2">#2E2E2E</color>

@@ -3,6 +3,9 @@ package frb.axeron.manager.ui.viewmodel
 import android.app.Application
 import android.util.Log
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.text.input.TextFieldState
@@ -34,6 +37,15 @@ class QuickShellViewModel(application: Application) : AndroidViewModel(applicati
 
     /** The command that started the running process, put back in the input when it ends. */
     private var savedCommand: String? = null
+    private var commandStartedAtMs: Long = 0L
+
+    var lastExitCode by mutableIntStateOf(0)
+        private set
+
+    var lastDurationMs by mutableLongStateOf(0L)
+        private set
+
+    val commandHistory = mutableStateListOf<String>()
 
     /** Process callbacks come from session threads; the input may only change on main. */
     private fun onMain(block: () -> Unit) {
@@ -50,6 +62,7 @@ class QuickShellViewModel(application: Application) : AndroidViewModel(applicati
         session.setProcessListener(object : AxeronCommandSession.ProcessListener {
             override fun onProcessCreated(pid: Int, command: String) {
                 Log.i("QuickShellViewModel", "onProcessCreated: $pid")
+                commandStartedAtMs = android.os.SystemClock.elapsedRealtime()
                 if (command.lines().size > 1) {
                     append(OutputType.TYPE_COMMAND, "[command]")
                     append(OutputType.TYPE_COMMAND, command.trim())
@@ -76,9 +89,15 @@ class QuickShellViewModel(application: Application) : AndroidViewModel(applicati
 
             override fun onProcessFinished(exitCode: Int, lastOutput: String) {
                 Log.i("QuickShellViewModel", "onProcessFinished: $exitCode")
+                val elapsed = if (commandStartedAtMs > 0L) {
+                    (android.os.SystemClock.elapsedRealtime() - commandStartedAtMs).coerceAtLeast(0L)
+                } else 0L
+                commandStartedAtMs = 0L
+                lastExitCode = exitCode
+                lastDurationMs = elapsed
                 terminal.endStreams()
                 if (!AnsiFilter.isScreenControl(lastOutput)) {
-                    append(OutputType.TYPE_EXIT, "[exit] code=$exitCode")
+                    append(OutputType.TYPE_EXIT, "[exit] code=$exitCode (${elapsed}ms)")
                     append(OutputType.TYPE_SPACE, "")
                 }
                 execMode = "Commands"
@@ -126,6 +145,12 @@ class QuickShellViewModel(application: Application) : AndroidViewModel(applicati
 
     init {
         session.setRestrictBackground(isShellRestrictionEnabled)
+        val savedHistory = prefs.getString("quickshell_history", null)
+        if (!savedHistory.isNullOrBlank()) {
+            savedHistory.split("\u0000").filter { it.isNotBlank() }.forEach {
+                commandHistory.add(it)
+            }
+        }
     }
 
     fun setShellRestriction(enable: Boolean) {
@@ -177,6 +202,16 @@ class QuickShellViewModel(application: Application) : AndroidViewModel(applicati
         val cmd = commandInput.text.toString().ifBlank { return }
             .replace(Regex("(?i)adb\\s+shell\\s+"), "")
             .replace(Regex("[^\\p{Print}\\n]"), "") // sanitize
+
+        val trimmed = cmd.trim()
+        if (trimmed.isNotEmpty() && !isRunning) {
+            commandHistory.remove(trimmed)
+            commandHistory.add(0, trimmed)
+            if (commandHistory.size > 50) commandHistory.removeAt(commandHistory.lastIndex)
+            prefs.edit {
+                putString("quickshell_history", commandHistory.joinToString("\u0000"))
+            }
+        }
 
         session.runCommand(cmd, isCompatModeEnabled)
     }

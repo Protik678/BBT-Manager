@@ -31,7 +31,7 @@ object ActivationLog {
     fun begin(method: String) {
         _lines.value = emptyList()
         info("Method: $method")
-        info("AxManager ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+        info("BBT Manager ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) • BuildBetter")
         info("${Build.MANUFACTURER} ${Build.MODEL} • Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})")
     }
 

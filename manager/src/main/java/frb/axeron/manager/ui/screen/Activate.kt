@@ -26,33 +26,45 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.outlined.Adb
+import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Computer
 import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material.icons.outlined.PowerSettingsNew
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material.icons.outlined.Usb
 import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -92,6 +104,7 @@ import frb.axeron.manager.adb.ActivationLog
 import frb.axeron.manager.adb.AdbStateInfo
 import frb.axeron.manager.adb.OtgActivator
 import frb.axeron.manager.ui.component.AxCard
+import frb.axeron.manager.ui.component.AxOptionsSheet
 import frb.axeron.manager.ui.component.AxTopAppBar
 import frb.axeron.manager.ui.component.ConfirmResult
 import frb.axeron.manager.ui.component.IconBadge
@@ -99,10 +112,13 @@ import frb.axeron.manager.ui.component.SectionHeader
 import frb.axeron.manager.ui.component.StatusPill
 import frb.axeron.manager.ui.component.axPanel
 import frb.axeron.manager.ui.component.rememberConfirmDialog
+import frb.axeron.manager.ui.component.rememberReigniteSheet
 import frb.axeron.manager.ui.util.ClipboardUtil
 import frb.axeron.manager.ui.viewmodel.ActivateViewModel
+import frb.axeron.manager.ui.viewmodel.ActivateViewModel.ConnectionStage
 import frb.axeron.manager.ui.viewmodel.SettingsViewModel
 import frb.axeron.manager.ui.viewmodel.ViewModelGlobal
+import frb.axeron.server.Mode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -129,13 +145,26 @@ fun ActivateScreen(navigator: DestinationsNavigator, viewModelGlobal: ViewModelG
     // Hoisted so the auto-pop can wait for it: on an OTG *target* the server comes up while the
     // sheet is open, and its success countdown should be seen first.
     var otgSheetOpen by remember { mutableStateOf(false) }
+    var logsSheetOpen by remember { mutableStateOf(false) }
+    var troubleshootSheetOpen by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        activateViewModel.refreshDiagnostics(context)
+    }
+
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        DisposableEffect(Unit) {
+            val stopMdns = activateViewModel.observeMdnsPorts(context)
+            onDispose { stopMdns() }
+        }
+    }
 
     // While a sheet is open (incl. its success countdown) the pop waits for it to close.
-    LaunchedEffect(axeronInfo, runner.visible, otgSheetOpen) {
+    LaunchedEffect(axeronInfo, runner.visible, otgSheetOpen, logsSheetOpen, troubleshootSheetOpen) {
         val ready = axeronInfo.isRunning() && !axeronInfo.isNeedUpdate()
         if (!ready) {
             sawInactive = true
-        } else if (sawInactive && !runner.visible && !otgSheetOpen) {
+        } else if (sawInactive && !runner.visible && !otgSheetOpen && !logsSheetOpen && !troubleshootSheetOpen) {
             navigator.popBackStack()
         }
     }
@@ -145,8 +174,20 @@ fun ActivateScreen(navigator: DestinationsNavigator, viewModelGlobal: ViewModelG
     val tcpPort by produceState(AdbEnvironment.getAdbTcpPort()) {
         while (true) {
             delay(2000)
+            activateViewModel.refreshDiagnostics(context)
             value = withContext(Dispatchers.IO) { AdbEnvironment.getAdbTcpPort() }
         }
+    }
+
+    if (logsSheetOpen) {
+        ActivationLogViewerSheet(onDismiss = { logsSheetOpen = false })
+    }
+    if (troubleshootSheetOpen) {
+        ActivationTroubleshootSheet(
+            activateViewModel = activateViewModel,
+            tcpPort = tcpPort,
+            onDismiss = { troubleshootSheetOpen = false }
+        )
     }
 
     Scaffold(
@@ -188,6 +229,15 @@ fun ActivateScreen(navigator: DestinationsNavigator, viewModelGlobal: ViewModelG
             }
 
             SettingsAccessCard()
+
+            ConnectionOverviewCard(
+                activateViewModel = activateViewModel,
+                tcpPort = tcpPort,
+                runner = runner,
+                onViewLogs = { logsSheetOpen = true },
+                onTroubleshoot = { troubleshootSheetOpen = true },
+                onRefreshPlugins = { viewModelGlobal.pluginViewModel.fetchModuleList() }
+            )
 
             ActivateSectionHeader(stringResource(R.string.activate_section_this_device))
             // Always shown: it also holds the TCP mode/port settings, which matter before TCP is on.
@@ -329,15 +379,15 @@ private suspend fun ActivateViewModel.awaitServer(
     timeout: String,
     timeoutMs: Long = 10_000
 ): ActivationStatus {
-    ActivationLog.info("Waiting for the AxManager server to connect…")
+    ActivationLog.info("Waiting for the BBT Manager server to connect…")
     awaitRunning(timeoutMs)
     val up = activateStatus is ActivateViewModel.ActivateStatus.Running ||
             activateStatus is ActivateViewModel.ActivateStatus.NeedExtraStep
     return if (up) {
-        ActivationLog.success("AxManager server connected")
+        ActivationLog.success("BBT Manager server connected")
         ActivationStatus.Success(success)
     } else {
-        ActivationLog.error("No connection from the AxManager server after ${timeoutMs / 1000} s")
+        ActivationLog.error("No connection from the BBT Manager server after ${timeoutMs / 1000} s")
         ActivationStatus.Failed(timeout)
     }
 }
@@ -510,6 +560,24 @@ fun WirelessDebuggingCard(activateViewModel: ActivateViewModel, runner: Activati
     val stepByStepUrl =
         "https://fahrez182.github.io/AxManager/guide/user-manual.html#start-with-wireless-debugging"
 
+    var showManualPairing by remember { mutableStateOf(false) }
+    var pairingCode by remember { mutableStateOf("") }
+    var pairingPortText by remember { mutableStateOf("") }
+    var connectPortText by remember { mutableStateOf("") }
+
+    LaunchedEffect(activateViewModel.detectedPairingPort) {
+        val p = activateViewModel.detectedPairingPort
+        if (p > 0 && pairingPortText.isBlank()) {
+            pairingPortText = p.toString()
+        }
+    }
+    LaunchedEffect(activateViewModel.detectedConnectPort) {
+        val c = activateViewModel.detectedConnectPort
+        if (c > 0 && connectPortText.isBlank()) {
+            connectPortText = c.toString()
+        }
+    }
+
     LaunchedEffect(activateViewModel.devSettings) {
         if (activateViewModel.devSettings) {
             val flags = Intent.FLAG_ACTIVITY_NEW_TASK or
@@ -579,6 +647,122 @@ fun WirelessDebuggingCard(activateViewModel: ActivateViewModel, runner: Activati
                     ActionLabel(Icons.Filled.Notifications, stringResource(R.string.enable_notification))
                 } else {
                     ActionLabel(Icons.Filled.PlayArrow, stringResource(R.string.start_pairing))
+                }
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Manual Pair & Connect (Code + Port)",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary
+            )
+            IconButton(onClick = { showManualPairing = !showManualPairing }) {
+                Icon(
+                    imageVector = if (showManualPairing) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                    contentDescription = "Toggle manual pairing"
+                )
+            }
+        }
+
+        AnimatedVisibility(showManualPairing) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = "Open Developer options -> Wireless debugging -> Pair device with pairing code, then enter the 6-digit code and port below.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        modifier = Modifier.weight(1f),
+                        value = pairingCode,
+                        onValueChange = { v ->
+                            if (v.all { it.isDigit() } && v.length <= 6) pairingCode = v
+                        },
+                        label = { Text("6-digit Code") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        modifier = Modifier.weight(1f),
+                        value = pairingPortText,
+                        onValueChange = { v ->
+                            if (v.all { it.isDigit() } && v.length <= 5) pairingPortText = v
+                        },
+                        label = { Text("Pairing Port") },
+                        placeholder = {
+                            if (activateViewModel.detectedPairingPort > 0) {
+                                Text(activateViewModel.detectedPairingPort.toString())
+                            }
+                        },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true
+                    )
+                }
+
+                OutlinedTextField(
+                    modifier = Modifier.fillMaxWidth(),
+                    value = connectPortText,
+                    onValueChange = { v ->
+                        if (v.all { it.isDigit() } && v.length <= 5) connectPortText = v
+                    },
+                    label = { Text("Connection Port (optional if auto-detected)") },
+                    placeholder = {
+                        if (activateViewModel.detectedConnectPort > 0) {
+                            Text("Detected: ${activateViewModel.detectedConnectPort}")
+                        }
+                    },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true
+                )
+
+                ActionRow {
+                    Button(
+                        modifier = Modifier.weight(1f),
+                        enabled = pairingCode.length == 6 && (pairingPortText.toIntOrNull() in 1024..65535),
+                        onClick = {
+                            val pPort = pairingPortText.toIntOrNull() ?: -1
+                            val cPort = connectPortText.toIntOrNull()
+                            runner.run("Wireless Pairing & Activation") {
+                                val outcome = activateViewModel.pairAndConnectManual(
+                                    context = context,
+                                    pairingPort = pPort,
+                                    pairingCode = pairingCode,
+                                    connectPort = cPort
+                                )
+                                if (outcome is AdbStateInfo.Success) {
+                                    activateViewModel.awaitServer(success, timeout)
+                                } else {
+                                    ActivationStatus.Failed(outcome.message)
+                                }
+                            }
+                        }
+                    ) {
+                        ActionLabel(Icons.Filled.PlayArrow, "Pair & Start")
+                    }
+
+                    FilledTonalButton(
+                        modifier = Modifier.weight(1f),
+                        enabled = (connectPortText.toIntOrNull() in 1024..65535),
+                        onClick = {
+                            val cPort = connectPortText.toIntOrNull() ?: -1
+                            runner.run("Connect ADB Port $cPort") {
+                                val outcome = activateViewModel.connectToPortManual(context, cPort)
+                                if (outcome is AdbStateInfo.Success) {
+                                    activateViewModel.awaitServer(success, timeout)
+                                } else {
+                                    ActivationStatus.Failed(outcome.message)
+                                }
+                            }
+                        }
+                    ) {
+                        ActionLabel(Icons.Outlined.Adb, "Connect Port")
+                    }
                 }
             }
         }
@@ -823,5 +1007,300 @@ private fun TcpWillStopNotice() {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurface
         )
+    }
+}
+
+@Composable
+private fun ConnectionOverviewCard(
+    activateViewModel: ActivateViewModel,
+    tcpPort: Int,
+    runner: ActivationRunner,
+    onViewLogs: () -> Unit,
+    onTroubleshoot: () -> Unit,
+    onRefreshPlugins: () -> Unit
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val reigniteSheet = rememberReigniteSheet()
+    val axeronInfo = activateViewModel.axeronInfo
+    val isRunning = axeronInfo.isRunning()
+    val stage = activateViewModel.connectionStage
+
+    val stageColor = when (stage) {
+        ConnectionStage.SERVER_RUNNING,
+        ConnectionStage.CONNECTED -> MaterialTheme.colorScheme.primary
+        ConnectionStage.PAIRING,
+        ConnectionStage.CONNECTING,
+        ConnectionStage.STARTING_SERVER -> MaterialTheme.colorScheme.tertiary
+        ConnectionStage.DISCONNECTED -> MaterialTheme.colorScheme.onSurfaceVariant
+        ConnectionStage.CONNECTION_LOST,
+        ConnectionStage.ACTIVATION_FAILED -> MaterialTheme.colorScheme.error
+    }
+
+    val executionModeText = when {
+        !isRunning -> "Inactive"
+        axeronInfo.serverInfo.getMode() == Mode.ROOT -> "Root (UID ${axeronInfo.serverInfo.uid})"
+        else -> "ADB Shell (UID ${axeronInfo.serverInfo.uid})"
+    }
+
+    val adbConnectionText = when {
+        tcpPort > 0 -> "TCP :$tcpPort"
+        activateViewModel.detectedConnectPort > 0 -> "Wireless :${activateViewModel.detectedConnectPort}"
+        isRunning -> "Active"
+        else -> "Disconnected"
+    }
+
+    val wirelessText = when {
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.R -> "Android 11+ required"
+        activateViewModel.isWirelessDebuggingEnabled ->
+            if (activateViewModel.isWifiConnected) "Enabled (Wi-Fi connected)" else "Enabled (No Wi-Fi)"
+        else -> "Disabled"
+    }
+
+    val shutdownTitle = stringResource(R.string.server_shutdown)
+    val restartTitle = stringResource(R.string.server_restart)
+    val successText = stringResource(R.string.activate_success)
+    val timeoutText = stringResource(R.string.activation_server_timeout)
+
+    AxCard {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconBadge(imageVector = Icons.Outlined.PowerSettingsNew, tint = stageColor)
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Privilege & Connection Status",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = "${Build.MANUFACTURER.replaceFirstChar { it.uppercase() }} ${Build.MODEL} • Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                StatusPill(text = stage.label, color = stageColor)
+            }
+
+            activateViewModel.lastErrorMessage?.takeIf {
+                stage == ConnectionStage.ACTIVATION_FAILED || stage == ConnectionStage.CONNECTION_LOST
+            }?.let { errorMsg ->
+                Text(
+                    text = errorMsg,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.14f))
+
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                DiagnosticRow("Wireless Debugging", wirelessText)
+                DiagnosticRow("Pairing Status", activateViewModel.pairingState.label)
+                DiagnosticRow("ADB Connection", adbConnectionText)
+                DiagnosticRow(
+                    "Server Status",
+                    if (isRunning) "Running (PID ${axeronInfo.serverInfo.pid})" else "Stopped"
+                )
+                DiagnosticRow("Execution Mode", executionModeText)
+                DiagnosticRow(
+                    "Root Availability",
+                    when (activateViewModel.rootAvailable) {
+                        true -> "Detected (su available)"
+                        false -> "Not detected (Shell mode)"
+                        null -> "Checking…"
+                    }
+                )
+            }
+
+            ActionRow {
+                if (!isRunning) {
+                    Button(
+                        modifier = Modifier.weight(1f),
+                        enabled = !activateViewModel.tryActivate,
+                        onClick = {
+                            runner.run("Start BBT Server") {
+                                when {
+                                    tcpPort > 0 -> {
+                                        val ai = activateViewModel.startAdbTcp(context)
+                                        if (ai is AdbStateInfo.Success) {
+                                            activateViewModel.awaitServer(successText, timeoutText)
+                                        } else {
+                                            ActivationStatus.Failed(ai.message)
+                                        }
+                                    }
+                                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+                                            activateViewModel.isWirelessDebuggingEnabled -> {
+                                        val ai = activateViewModel.startAdbWireless(context)
+                                        if (ai is AdbStateInfo.Success) {
+                                            activateViewModel.awaitServer(successText, timeoutText)
+                                        } else {
+                                            ActivationStatus.Failed(ai.message)
+                                        }
+                                    }
+                                    activateViewModel.rootAvailable == true -> {
+                                        val code = activateViewModel.startRoot()
+                                        if (code == ActivateViewModel.ACTIVATE_SUCCESS) {
+                                            activateViewModel.awaitServer(successText, timeoutText)
+                                        } else {
+                                            ActivationStatus.Failed("Root start failed")
+                                        }
+                                    }
+                                    else -> {
+                                        ActivationStatus.Failed(
+                                            "Enable Wireless Debugging (or connect TCP/USB) and pair/start below."
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    ) {
+                        ActionLabel(Icons.Filled.PlayArrow, "Start Server")
+                    }
+                } else {
+                    FilledTonalButton(
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.filledTonalButtonColors(
+                            containerColor = MaterialTheme.colorScheme.errorContainer,
+                            contentColor = MaterialTheme.colorScheme.onErrorContainer
+                        ),
+                        onClick = {
+                            scope.launch {
+                                reigniteSheet.run(shutdownTitle) {
+                                    activateViewModel.shutdownServer(it)
+                                }
+                            }
+                        }
+                    ) {
+                        ActionLabel(Icons.Filled.Stop, "Stop Server")
+                    }
+
+                    Button(
+                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            scope.launch {
+                                val ok = reigniteSheet.run(restartTitle) {
+                                    activateViewModel.restartServer(it)
+                                }
+                                if (ok) onRefreshPlugins()
+                            }
+                        }
+                    ) {
+                        ActionLabel(Icons.Filled.RestartAlt, "Restart Server")
+                    }
+                }
+            }
+
+            ActionRow {
+                OutlinedButton(
+                    modifier = Modifier.weight(1f),
+                    onClick = onViewLogs
+                ) {
+                    ActionLabel(Icons.Outlined.Terminal, "View Logs")
+                }
+                OutlinedButton(
+                    modifier = Modifier.weight(1f),
+                    onClick = onTroubleshoot
+                ) {
+                    ActionLabel(Icons.Outlined.Build, "Troubleshoot")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DiagnosticRow(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+private fun ActivationLogViewerSheet(onDismiss: () -> Unit) {
+    val lines by ActivationLog.lines.collectAsState()
+    AxOptionsSheet(
+        title = "Activation Logs",
+        onDismissRequest = onDismiss
+    ) {
+        if (lines.isEmpty()) {
+            Text(
+                text = "No activation logs recorded in this session yet.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        } else {
+            ActivationLogPanel(
+                lines = lines,
+                modifier = Modifier.height(300.dp)
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (lines.isNotEmpty()) {
+                CopyLogButton(lines = lines, modifier = Modifier.weight(1f))
+            }
+            Button(modifier = Modifier.weight(1f), onClick = onDismiss) {
+                Text(stringResource(R.string.close))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ActivationTroubleshootSheet(
+    activateViewModel: ActivateViewModel,
+    tcpPort: Int,
+    onDismiss: () -> Unit
+) {
+    AxOptionsSheet(
+        title = "Connection Troubleshooting",
+        onDismissRequest = onDismiss
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(
+                text = "1. Reboot Recovery: Android stops adbd and resets Wireless Debugging after a reboot. Re-enable Wireless Debugging and tap Start Server (or re-pair if the key prompt was cleared).",
+                style = MaterialTheme.typography.bodySmall
+            )
+            Text(
+                text = "2. Pairing Code vs Connection Port: The 6-digit pairing dialog uses a temporary pairing port. Once paired, Wireless Debugging connects over the main connection port shown on the Wireless debugging screen.",
+                style = MaterialTheme.typography.bodySmall
+            )
+            Text(
+                text = "3. Network Changes: Switching Wi-Fi networks disables Wireless Debugging on Android 11+. Reconnect Wi-Fi and re-enable Wireless Debugging.",
+                style = MaterialTheme.typography.bodySmall
+            )
+            Text(
+                text = "4. OEM Notification / Background Limits (MIUI/HyperOS/ColorOS): If inline notification pairing fails, use the in-app 'Manual Pair & Connect (Code + Port)' form inside the Wireless Debugging card.",
+                style = MaterialTheme.typography.bodySmall
+            )
+            Text(
+                text = "Current state: Wi-Fi=${activateViewModel.isWifiConnected}, WirelessADB=${activateViewModel.isWirelessDebuggingEnabled}, TCPPort=${if (tcpPort > 0) tcpPort else "off"}, Root=${activateViewModel.rootAvailable == true}.",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+        Button(modifier = Modifier.fillMaxWidth(), onClick = onDismiss) {
+            Text(stringResource(R.string.close))
+        }
     }
 }

@@ -66,42 +66,9 @@ fun download(
 }
 
 fun checkNewVersion(): LatestVersionInfo {
-    // Next version updates
-    val url = "https://api.github.com/repos/fahrez182/AxManager/releases/latest"
-    // default null value if failed
-    val defaultValue = LatestVersionInfo()
-    runCatching {
-        axeronApp.okhttpClient.newCall(Request.Builder().url(url).build()).execute()
-            .use { response ->
-                if (!response.isSuccessful) {
-                    return defaultValue
-                }
-                val body = response.body?.string() ?: return defaultValue
-                val json = JSONObject(body)
-                val changelog = json.optString("body")
-
-                val assets = json.getJSONArray("assets")
-                val apkAssets = buildList {
-                    for (i in 0 until assets.length()) {
-                        val asset = assets.getJSONObject(i)
-                        add(ReleaseApkAsset(
-                            name = asset.getString("name"),
-                            downloadUrl = asset.getString("browser_download_url")
-                        ))
-                    }
-                }
-                val selected = selectReleaseApk(apkAssets, Build.SUPPORTED_ABIS.asList())
-                if (selected != null) {
-                    return LatestVersionInfo(
-                        selected.versionCode,
-                        selected.downloadUrl,
-                        changelog
-                    )
-                }
-
-            }
-    }
-    return defaultValue
+    // Upstream AxManager releases target frb.axeron.manager; BBT Manager self-updates
+    // are intentionally disabled until a dedicated BuildBetter release feed is configured.
+    return LatestVersionInfo()
 }
 
 @Composable

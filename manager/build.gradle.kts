@@ -18,15 +18,21 @@ android {
     namespace = "frb.axeron.manager"
 
     defaultConfig {
-        applicationId = "frb.axeron.manager"
+        applicationId = "com.buildbetter.manager"
     }
+
+    val hasCustomSigning = !signingConfigs.getByName("frb-project").storeFile?.path.isNullOrBlank()
 
     buildTypes {
         debug {
-            signingConfig = signingConfigs.getByName("frb-project")
+            if (hasCustomSigning) {
+                signingConfig = signingConfigs.getByName("frb-project")
+            }
         }
         release {
-            signingConfig = signingConfigs.getByName("frb-project")
+            if (hasCustomSigning) {
+                signingConfig = signingConfigs.getByName("frb-project")
+            }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -69,7 +75,7 @@ androidComponents {
                 val verName = output.versionName.orNull
                 val verCode = output.versionCode.orNull
                 output.outputFileName.set(
-                    "AxManager_v${verName}_${verCode}-${buildTypeName}${abiSuffix}_$ts.apk"
+                    "BBT-Manager_v${verName}_${verCode}-${buildTypeName}${abiSuffix}_$ts.apk"
                 )
             }
         }

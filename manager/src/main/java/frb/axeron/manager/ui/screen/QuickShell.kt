@@ -33,6 +33,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ClearAll
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Stop
@@ -133,6 +134,7 @@ import frb.axeron.manager.ui.component.IconBadge
 import frb.axeron.manager.ui.component.AxOptionsSheet
 import frb.axeron.manager.ui.component.OptionsSectionHeader
 import frb.axeron.manager.ui.component.SettingsRow
+import frb.axeron.manager.ui.component.StatusPill
 import androidx.compose.foundation.clickable
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.runtime.CompositionLocalProvider
@@ -171,6 +173,11 @@ fun QuickShellScreen(navigator: DestinationsNavigator, viewModelGlobal: ViewMode
     val snackBarHost = LocalSnackbarHost.current
 
     var showExtraDialog by remember { mutableStateOf(false) }
+    var showHistorySheet by remember { mutableStateOf(false) }
+
+    val isRootMode = remember(viewModelGlobal.activateViewModel.axeronInfo) {
+        runCatching { Axeron.pingBinder() && Axeron.getAxeronInfo().isRoot() }.getOrDefault(false)
+    }
 
     ExtraSettings(
         showExtraDialog,
@@ -179,22 +186,68 @@ fun QuickShellScreen(navigator: DestinationsNavigator, viewModelGlobal: ViewMode
         showExtraDialog = false
     }
 
+    if (showHistorySheet) {
+        AxOptionsSheet(
+            title = "Command History",
+            onDismissRequest = { showHistorySheet = false }
+        ) {
+            if (viewModel.commandHistory.isEmpty()) {
+                Text(
+                    text = "No commands executed yet.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                LazyColumn(
+                    modifier = Modifier.height(300.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    items(viewModel.commandHistory) { historyCmd ->
+                        AxCard(
+                            onClick = {
+                                viewModel.setCommand(historyCmd)
+                                showHistorySheet = false
+                            }
+                        ) {
+                            Text(
+                                text = historyCmd,
+                                modifier = Modifier.padding(12.dp),
+                                style = MaterialTheme.typography.bodySmall,
+                                fontFamily = FontFamily.Monospace
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     Scaffold(
         topBar = {
             AxTopAppBar(
                 title = {
                     Row(
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
                             text = stringResource(R.string.quick_shell),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.SemiBold,
                         )
+                        StatusPill(
+                            text = if (isRootMode) "ROOT" else "SHELL",
+                            color = if (isRootMode) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary
+                        )
                     }
                 },
                 actions = {
+                    IconButton(
+                        onClick = { showHistorySheet = true },
+                        enabled = viewModel.commandHistory.isNotEmpty()
+                    ) {
+                        Icon(Icons.Filled.History, contentDescription = "History")
+                    }
                     IconButton(
                         onClick = {
                             viewModel.stop()

@@ -79,6 +79,7 @@ import com.ramcosta.composedestinations.generated.NavGraphs
 import com.ramcosta.composedestinations.generated.destinations.ActivateScreenDestination
 import com.ramcosta.composedestinations.generated.destinations.FlashScreenDestination
 import com.ramcosta.composedestinations.generated.destinations.HomeScreenDestination
+import com.ramcosta.composedestinations.generated.destinations.ModuleEditorScreenDestination
 import com.ramcosta.composedestinations.generated.destinations.QuickShellScreenDestination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import com.ramcosta.composedestinations.navigation.dependency
@@ -98,6 +99,7 @@ import frb.axeron.manager.ui.util.LocalSnackbarHost
 import frb.axeron.manager.ui.util.LocaleHelper
 import frb.axeron.manager.ui.viewmodel.ActivateViewModel
 import frb.axeron.manager.ui.viewmodel.AppsViewModel
+import frb.axeron.manager.ui.viewmodel.ModuleStudioViewModel
 import frb.axeron.manager.ui.viewmodel.PluginViewModel
 import frb.axeron.manager.ui.viewmodel.PrivilegeViewModel
 import frb.axeron.manager.ui.viewmodel.SettingsViewModel
@@ -169,6 +171,7 @@ class AxActivity : ComponentActivity() {
         val appsViewModel: AppsViewModel = viewModel<AppsViewModel>()
         val privilegeViewModel: PrivilegeViewModel = viewModel<PrivilegeViewModel>()
         val pluginViewModel: PluginViewModel = viewModel<PluginViewModel>()
+        val moduleStudioViewModel: ModuleStudioViewModel = viewModel<ModuleStudioViewModel>()
 
         val axeronInfo = activateViewModel.axeronInfo
 
@@ -248,13 +251,15 @@ class AxActivity : ComponentActivity() {
                 appsViewModel = appsViewModel,
                 activateViewModel = activateViewModel,
                 pluginViewModel = pluginViewModel,
-                privilegeViewModel = privilegeViewModel
+                privilegeViewModel = privilegeViewModel,
+                moduleStudioViewModel = moduleStudioViewModel
             )
         }
 
         val showBottomBar = when (currentDestination?.route) {
             ActivateScreenDestination.route -> false // Hide for Activate
             FlashScreenDestination.route -> false // Hide for Flash and plugin actions
+            ModuleEditorScreenDestination.route -> false // Full height for Module Studio Code Editor
             else -> true
         }
 

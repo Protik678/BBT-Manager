@@ -23,9 +23,9 @@
         android:maxSdkVersion="32" />
 
     <permission
-        android:name="frb.axeron.manager.permission.MANAGER"
+        android:name="${applicationId}.permission.MANAGER"
         android:protectionLevel="signature" />
-    <uses-permission android:name="frb.axeron.manager.permission.MANAGER" />
+    <uses-permission android:name="${applicationId}.permission.MANAGER" />
 
     <application
         android:name=".AxeronApplication"
@@ -35,11 +35,12 @@
         android:enableOnBackInvokedCallback="true"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
         android:localeConfig="@xml/locales_config"
         android:networkSecurityConfig="@xml/network_security_config"
         android:supportsRtl="true"
-        android:theme="@style/Theme.AxManager"
+        android:theme="@style/Theme.BBTManager"
         tools:targetApi="33">
 
         <!-- singleTask: one AxActivity, in AxManager's own task. Zips from other apps arrive
@@ -107,7 +108,7 @@
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="intoExisting"
             android:exported="true"
-            android:theme="@style/Theme.AxManager.WebUI" />
+            android:theme="@style/Theme.BBTManager.WebUI" />
 
         <!-- For plugins (`am start` as the server's uid): shell and root hold the permission, an
              app doesn't, so none can show a toast as AxManager. -->
@@ -144,7 +145,7 @@
             android:name=".ui.CrashActivity"
             android:excludeFromRecents="true"
             android:process=":crash"
-            android:theme="@style/Theme.AxManager" />
+            android:theme="@style/Theme.BBTManager" />
 
         <!-- The relay for app_process clients, reached by component
              (AxeronApiConstant.server.RELAY_RECEIVER): no filter for other apps to find it by. -->
@@ -179,7 +180,7 @@
             android:directBootAware="true"
             android:enabled="true"
             android:exported="true"
-            android:permission="frb.axeron.manager.permission.MANAGER">
+            android:permission="${applicationId}.permission.MANAGER">
             <intent-filter>
                 <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
             </intent-filter>
@@ -206,8 +207,8 @@
         <service
             android:name=".features.quicksettings.AxeronTileService"
             android:exported="true"
-            android:icon="@drawable/ic_axeron"
-            android:label="QuickAccess"
+            android:icon="@drawable/ic_bbt_logo"
+            android:label="BBT QuickAccess"
             android:permission="android.permission.BIND_QUICK_SETTINGS">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />

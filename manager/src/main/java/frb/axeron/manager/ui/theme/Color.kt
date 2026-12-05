@@ -58,7 +58,7 @@ fun Color.toHexString(includeAlpha: Boolean = true): String {
 
 val AMOLED_BLACK: Color = Color(0xFF000000)
 
-val basePrimaryDefault = Color(0xFFFFB487)
+val basePrimaryDefault = Color(0xFF38BDF8)
 
 //private val baseSecondaryDefault = Color(0xFFDE5900)
 //private val baseTertiaryDefault = Color(0xFFAD6804)
@@ -74,7 +74,7 @@ fun getVortexDarkColorScheme(
     val tertiary  = customColor.adjust(hueDelta = -60f, satMul = 0.70f)
     val black = customColor.saturate(5f).blend(Color.Black, 0.7f)
     val white = Color.White.blend(black, 0.10f)
-    val surfaceBase = Color(0xFF101010).blend(black, 0.08f)
+    val surfaceBase = Color(0xFF0D1117).blend(black, 0.12f)
     val surfaceBright = surfaceBase.blend(Color.White, 0.10f)
     val surfaceDim = surfaceBase.blend(Color.Black, 0.10f)
 

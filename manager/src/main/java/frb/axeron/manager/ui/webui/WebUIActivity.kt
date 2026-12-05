@@ -40,6 +40,7 @@ import frb.axeron.manager.ui.util.WebUiShortcutStore
 import frb.axeron.manager.ui.util.awaitAxeronBinder
 import frb.axeron.manager.ui.viewmodel.AppsViewModel
 import frb.axeron.manager.ui.webui.interfaces.AxWebInterface
+import frb.axeron.manager.ui.webui.interfaces.BbtWebInterface
 import frb.axeron.manager.ui.webui.interfaces.KsuWebInterface
 import frb.axeron.server.PluginInfo
 import frb.axeron.shared.AxeronApiConstant
@@ -156,6 +157,7 @@ class WebUIActivity : ComponentActivity() {
     /** The origins axWebLoader serves from the plugin's webroot. */
     private fun isPluginPage(url: Uri): Boolean =
         (url.scheme == "ax" && url.host == "plugin.local") ||
+            (url.scheme == "bbt" && url.host == "plugin.local") ||
             (url.scheme == "https" && url.host == "mui.kernelsu.org")
 
     private suspend fun setupWebView() {
@@ -257,6 +259,23 @@ class WebUIActivity : ComponentActivity() {
                     assets.open("js/axeron.js")
                 )
             }.done()
+            .addDomain("bbt.js").addHandler { _, _, _ ->
+                return@addHandler WebResourceResponse(
+                    "application/javascript",
+                    null,
+                    assets.open("js/bbt.js")
+                )
+            }.done()
+            .addScheme("bbt")
+            .addDomain("plugin.local").addPathHandler("/", axPathHandler).done()
+            .addDomain("package.icon").addPathHandler("/", iconHandler).done()
+            .addDomain("bbt.js").addHandler { _, _, _ ->
+                return@addHandler WebResourceResponse(
+                    "application/javascript",
+                    null,
+                    assets.open("js/bbt.js")
+                )
+            }.done()
             .addScheme("ksu")
             .addDomain("icon").addPathHandler("/", iconHandler).done()
             .addScheme("https")
@@ -314,6 +333,7 @@ class WebUIActivity : ComponentActivity() {
             settings.allowFileAccess = false
 
             addJavascriptInterface(AxWebInterface(this@WebUIActivity, this, pluginDir), "Axeron")
+            addJavascriptInterface(BbtWebInterface(this@WebUIActivity, this, pluginDir, plugin), "BBT")
             addJavascriptInterface(ksuInterface, "ksu")
 
             webChromeClient = object : WebChromeClient() {

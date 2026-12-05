@@ -765,7 +765,7 @@ private fun SettingEditorSheet(
             val ok = block()
             busy = false
             if (ok) {
-                toast(done)
+                toast(viewModel.lastApplySummary?.let { "Applied ($it)" } ?: done)
                 onDismiss()
             } else {
                 toast(viewModel.lastError?.let { "$failed: $it" } ?: failed)

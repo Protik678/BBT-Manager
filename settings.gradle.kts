@@ -26,7 +26,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "AxManager"
+rootProject.name = "BBT-Manager"
 include(":manager")
 include(":server")
 include(":adb")

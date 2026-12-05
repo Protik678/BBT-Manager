@@ -236,7 +236,7 @@ fun RequestPermissionDialog(
             }
 
             Icon(
-                painter = painterResource(id = R.drawable.ic_axeron),
+                painter = painterResource(id = R.drawable.ic_bbt_logo),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(38.dp)

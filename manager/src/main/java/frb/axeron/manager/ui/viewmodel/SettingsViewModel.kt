@@ -150,4 +150,19 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun resetAllSettings() {
+        viewModelScope.launch {
+            setAppTheme(0)
+            setDynamicColor(false)
+            removeCustomPrimaryColor()
+            setActivateOnBoot(false)
+            setIgniteWhenRelog(false)
+            setPreferSystemBinaries(false)
+            setTcpMode(false)
+            setTcpPort(5555)
+            setDeveloperOptions(false)
+            setWebDebugging(false)
+        }
+    }
+
 }

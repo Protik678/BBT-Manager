@@ -11,6 +11,7 @@ import androidx.annotation.RequiresApi
 import frb.axeron.adb.AdbClient
 import frb.axeron.adb.AdbKey
 import frb.axeron.adb.AdbMdns
+import frb.axeron.adb.AdbPairingClient
 import frb.axeron.adb.PreferenceAdbKeyStore
 import frb.axeron.adb.util.AdbEnvironment
 import frb.axeron.adb.util.AdbWifiGate
@@ -60,6 +61,41 @@ object AdbStarter {
         Settings.Global.putInt(cr, Settings.Global.ADB_ENABLED, 1)
         if (wireless) Settings.Global.putInt(cr, "adb_wifi_enabled", 1)
         Settings.Global.putLong(cr, "adb_allowed_connection_time", 0L)
+    }
+
+    @RequiresApi(Build.VERSION_CODES.R)
+    suspend fun pairWireless(
+        context: Context,
+        pairingPort: Int,
+        pairingCode: String
+    ): AdbStateInfo = withContext(Dispatchers.IO) {
+        if (pairingPort !in 1024..65535) {
+            return@withContext AdbStateInfo.Failed("Pairing port must be between 1024 and 65535")
+        }
+        val cleanCode = pairingCode.trim()
+        if (cleanCode.length != 6 || !cleanCode.all { it.isDigit() }) {
+            return@withContext AdbStateInfo.Failed("Pairing code must be 6 digits")
+        }
+
+        ActivationLog.info("Pairing with 127.0.0.1:$pairingPort…")
+        val keyStore = adbKeyStore(context)
+        val key = runCatching { AdbKey(keyStore, "axeron") }.getOrElse {
+            ActivationLog.error("Couldn't load or create ADB key", it)
+            return@withContext AdbStateInfo.Failed(context.getString(R.string.adb_failed_to_auto_active))
+        }
+
+        runCatching {
+            AdbPairingClient("127.0.0.1", pairingPort, cleanCode, key).use { client ->
+                if (!client.start()) {
+                    throw IllegalStateException("Pairing handshake was rejected")
+                }
+            }
+            ActivationLog.success("Wireless debugging paired on port $pairingPort")
+            AdbStateInfo.Success("Paired successfully")
+        }.getOrElse { err ->
+            ActivationLog.error("Wireless pairing failed", err)
+            AdbStateInfo.Failed(err.message ?: "Pairing failed")
+        }
     }
 
     @RequiresApi(Build.VERSION_CODES.R)
@@ -289,7 +325,7 @@ object AdbStarter {
                     ).use { client ->
                         client.connect()
                         ActivationLog.success("Connected to adbd")
-                        ActivationLog.info("Running the AxManager starter…")
+                        ActivationLog.info("Running the BBT Manager starter…")
                         onStep(ActivationStep.STARTER)
                         starterRan = true
                         // The starter's own output is what explains a failed start.

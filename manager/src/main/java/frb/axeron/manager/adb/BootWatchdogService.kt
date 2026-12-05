@@ -178,7 +178,7 @@ class BootWatchdogService : Service() {
 
     private suspend fun done() {
         succeeded = true
-        ActivationLog.success("AxManager is active")
+        ActivationLog.success("BBT Manager is active")
         notificationManager.notify(
             NOTIFICATION_ID,
             builder()
@@ -230,7 +230,7 @@ class BootWatchdogService : Service() {
 
     private fun builder(): Notification.Builder =
         Notification.Builder(this, CHANNEL)
-            .setSmallIcon(R.drawable.ic_axeron)
+            .setSmallIcon(R.drawable.ic_bbt_logo)
             .setOnlyAlertOnce(true)
             .apply {
                 packageManager.getLaunchIntentForPackage(packageName)?.let {

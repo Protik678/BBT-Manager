@@ -40,16 +40,21 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.filled.AdminPanelSettings
+import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.Terminal
+import androidx.compose.material.icons.outlined.Adb
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.Cancel
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.Update
+import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -75,6 +80,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableIntStateOf
@@ -113,10 +119,14 @@ import androidx.compose.ui.unit.dp
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
 import com.ramcosta.composedestinations.generated.destinations.ActivateScreenDestination
+import com.ramcosta.composedestinations.generated.destinations.ModuleStudioScreenDestination
 import com.ramcosta.composedestinations.generated.destinations.QuickShellScreenDestination
+import com.ramcosta.composedestinations.generated.destinations.SettingsEditorScreenDestination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
+import frb.axeron.adb.util.AdbEnvironment
 import frb.axeron.manager.BuildConfig
 import frb.axeron.manager.R
+import frb.axeron.manager.adb.ActivationLog
 import frb.axeron.manager.ui.component.AxCard
 import frb.axeron.manager.ui.component.AxCardShape
 import frb.axeron.manager.ui.component.AxPanelShape
@@ -252,6 +262,11 @@ fun HomeScreen(navigator: DestinationsNavigator, viewModelGlobal: ViewModelGloba
             }
         }
 
+        val context = LocalContext.current
+        LaunchedEffect(Unit) {
+            activateViewModel.refreshDiagnostics(context)
+        }
+
         Column(
             modifier = Modifier
                 .nestedScroll(scrollBehavior.nestedScrollConnection)
@@ -276,6 +291,7 @@ fun HomeScreen(navigator: DestinationsNavigator, viewModelGlobal: ViewModelGloba
 
                 AnimatedVisibility(visible = isRunning) {
                     val pluginCount = pluginViewModel.plugins.size
+                    val activePluginCount = pluginViewModel.pluginEnabledCount
                     val privilegeCount = privilegeViewModel.privilegedCount
                     // Privilege and plugin counts share one section, split by a divider.
                     AxCard(shape = RectangleShape) {
@@ -289,7 +305,7 @@ fun HomeScreen(navigator: DestinationsNavigator, viewModelGlobal: ViewModelGloba
                                 label = stringResource(
                                     if (privilegeCount <= 1) R.string.privilege else R.string.privilege_plural
                                 ),
-                                value = privilegeCount
+                                valueText = privilegeCount.toString()
                             )
                             VerticalDivider(
                                 modifier = Modifier.padding(vertical = 12.dp),
@@ -298,19 +314,28 @@ fun HomeScreen(navigator: DestinationsNavigator, viewModelGlobal: ViewModelGloba
                             CounterItem(
                                 modifier = Modifier.weight(1f),
                                 icon = Icons.Filled.Extension,
-                                label = stringResource(
-                                    if (pluginCount <= 1) R.string.plugin else R.string.plugin_plural
-                                ),
-                                value = pluginCount
+                                label = "Plugins (Active / Total)",
+                                valueText = "$activePluginCount / $pluginCount"
                             )
                         }
                     }
                 }
             }
 
+            EnvironmentTelemetryCard(activateViewModel = activateViewModel)
+
+            HomeSectionHeader("Quick Actions")
+            QuickActionsGrid(
+                isRunning = isRunning,
+                canEditSettingsOffline = SettingsAccess.canWriteWithoutServer(context),
+                onActivate = { navigator.navigate(ActivateScreenDestination) },
+                onQuickShell = { navigator.navigate(QuickShellScreenDestination) },
+                onModuleStudio = { navigator.navigate(ModuleStudioScreenDestination) },
+                onSettingsEditor = { navigator.navigate(SettingsEditorScreenDestination) }
+            )
+
             // With the server off, Quick Settings still works through the settings permissions
             // the server granted earlier; offer it while both are held.
-            val context = LocalContext.current
             val quickSettingsOffline = remember(isRunning) {
                 !isRunning && SettingsAccess.canWriteWithoutServer(context)
             }
@@ -326,6 +351,9 @@ fun HomeScreen(navigator: DestinationsNavigator, viewModelGlobal: ViewModelGloba
             }
 
             UpdateCard()
+
+            HomeSectionHeader("Recent Activity")
+            RecentActivityCard(onOpenLogs = { navigator.navigate(ActivateScreenDestination) })
 
             HomeSectionHeader(stringResource(R.string.home_section_device))
             InfoCard(activateViewModel)
@@ -394,7 +422,7 @@ fun StatusCard(
             val watermark = when {
                 isUpdating -> rememberVectorPainter(Icons.Outlined.Update)
                 isNeedExtraStep -> rememberVectorPainter(Icons.Outlined.Build)
-                isRunning -> painterResource(R.drawable.ic_axeron)
+                isRunning -> painterResource(R.drawable.ic_bbt_logo)
                 else -> rememberVectorPainter(Icons.Outlined.Cancel)
             }
             val watermarkOffset = when {
@@ -621,7 +649,7 @@ private fun ModeBadge(mode: Mode, uid: Int) {
                 debugClickCount = 0
             }
             if (debugClickCount >= 8) {
-                throw RuntimeException("AxManager Manual Crash Test")
+                throw RuntimeException("BBT Manager Manual Crash Test")
             }
         }
     )
@@ -814,7 +842,7 @@ private fun CounterItem(
     modifier: Modifier,
     icon: ImageVector,
     label: String,
-    value: Int
+    valueText: String
 ) {
     Row(
         modifier = modifier.padding(horizontal = 16.dp, vertical = 12.dp),
@@ -831,7 +859,7 @@ private fun CounterItem(
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                text = "$value",
+                text = valueText,
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
@@ -1520,5 +1548,235 @@ private fun StripItem(label: String, value: String) {
             color = MaterialTheme.colorScheme.onSurface,
             fontWeight = FontWeight.Bold
         )
+    }
+}
+
+@Composable
+private fun EnvironmentTelemetryCard(activateViewModel: ActivateViewModel) {
+    val tcpPort by produceState(AdbEnvironment.getAdbTcpPort()) {
+        while (true) {
+            value = withContext(Dispatchers.IO) { AdbEnvironment.getAdbTcpPort() }
+            delay(3000)
+        }
+    }
+
+    val wirelessStatus = when {
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.R -> "API < 30"
+        activateViewModel.isWirelessDebuggingEnabled ->
+            if (activateViewModel.isWifiConnected) "Enabled" else "Enabled (No Wi-Fi)"
+        else -> "Disabled"
+    }
+    val adbTransport = if (tcpPort > 0) "TCP :$tcpPort" else if (activateViewModel.axeronInfo.isRunning()) "Active" else "Off"
+    val rootStatus = when (activateViewModel.rootAvailable) {
+        true -> "Detected (su)"
+        false -> "Unavailable"
+        null -> "Checking…"
+    }
+
+    AxCard {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Min)
+                .padding(vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TelemetryCell(
+                modifier = Modifier.weight(1f),
+                icon = Icons.Outlined.Wifi,
+                label = "Wireless ADB",
+                value = wirelessStatus
+            )
+            VerticalDivider(
+                modifier = Modifier.padding(vertical = 4.dp),
+                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.14f)
+            )
+            TelemetryCell(
+                modifier = Modifier.weight(1f),
+                icon = Icons.Outlined.Adb,
+                label = "ADB Link",
+                value = adbTransport
+            )
+            VerticalDivider(
+                modifier = Modifier.padding(vertical = 4.dp),
+                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.14f)
+            )
+            TelemetryCell(
+                modifier = Modifier.weight(1f),
+                icon = Icons.Outlined.Security,
+                label = "Root",
+                value = rootStatus
+            )
+        }
+    }
+}
+
+@Composable
+private fun TelemetryCell(
+    modifier: Modifier,
+    icon: ImageVector,
+    label: String,
+    value: String
+) {
+    Column(
+        modifier = modifier.padding(horizontal = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(18.dp)
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+private fun QuickActionsGrid(
+    isRunning: Boolean,
+    canEditSettingsOffline: Boolean,
+    onActivate: () -> Unit,
+    onQuickShell: () -> Unit,
+    onModuleStudio: () -> Unit,
+    onSettingsEditor: () -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            QuickActionTile(
+                modifier = Modifier.weight(1f),
+                icon = Icons.Outlined.Adb,
+                title = "Activation",
+                subtitle = if (isRunning) "Manage server" else "Pair & start",
+                enabled = true,
+                onClick = onActivate
+            )
+            QuickActionTile(
+                modifier = Modifier.weight(1f),
+                icon = Icons.Filled.Terminal,
+                title = "QuickShell",
+                subtitle = if (isRunning) "Interactive shell" else "Requires server",
+                enabled = isRunning,
+                onClick = onQuickShell
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            QuickActionTile(
+                modifier = Modifier.weight(1f),
+                icon = Icons.Filled.Code,
+                title = "Module Studio",
+                subtitle = "Build & edit plugins",
+                enabled = true,
+                onClick = onModuleStudio
+            )
+            QuickActionTile(
+                modifier = Modifier.weight(1f),
+                icon = Icons.Outlined.Edit,
+                title = "Settings Editor",
+                subtitle = if (isRunning || canEditSettingsOffline) "Global / Secure / System" else "Requires server",
+                enabled = isRunning || canEditSettingsOffline,
+                onClick = onSettingsEditor
+            )
+        }
+    }
+}
+
+@Composable
+private fun QuickActionTile(
+    modifier: Modifier,
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    enabled: Boolean,
+    onClick: () -> Unit
+) {
+    AxCard(
+        modifier = modifier,
+        onClick = if (enabled) onClick else null
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            IconBadge(
+                imageVector = icon,
+                size = 34.dp,
+                tint = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+            )
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecentActivityCard(onOpenLogs: () -> Unit) {
+    val lines by ActivationLog.lines.collectAsState()
+    val recent = remember(lines) { lines.takeLast(4) }
+
+    AxCard(onClick = onOpenLogs) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            if (recent.isEmpty()) {
+                Text(
+                    text = "No activation or server events recorded in this session yet.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                recent.forEach { line ->
+                    val color = when (line.level) {
+                        ActivationLog.Level.ERROR -> MaterialTheme.colorScheme.error
+                        ActivationLog.Level.WARN -> MaterialTheme.colorScheme.tertiary
+                        ActivationLog.Level.SUCCESS -> MaterialTheme.colorScheme.primary
+                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                    }
+                    Text(
+                        text = line.text,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontFamily = FontFamily.Monospace,
+                        color = color,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
     }
 }
