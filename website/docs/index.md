@@ -21,7 +21,7 @@ hero:
       link: /activate
     - theme: alt
       text: View on GitHub
-      link: https://github.com/Protik678
+      link: https://github.com/Protik678/BBT-Manager
     - theme: alt
       text: Buy Me a Coffee
       link: https://buymeacoffee.com/bbtmikey

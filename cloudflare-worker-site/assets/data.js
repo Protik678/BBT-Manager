@@ -274,43 +274,29 @@ window.BBT_SITE = {
                 <span class="bbt-latest-tag">Latest</span>
                 <span class="bbt-release-date">Dec 2026 • BuildBetter (BBT)</span>
               </div>
-              <h2 class="bbt-release-version" id="latest-release">v3.0.0</h2>
+              <h2 class="bbt-release-version" id="latest-release">v3.0.0.r513</h2>
               <p class="bbt-release-sub">Built by Protik Mondal (MIKEY) • Official GitHub &amp; Telegram Releases</p>
             </div>
-            <a class="bbt-btn brand" href="https://github.com/Protik678" target="_blank" rel="noopener noreferrer">
+            <a class="bbt-btn brand" href="https://github.com/Protik678/BBT-Manager/releases/download/v3.0.0.r513/BBT-Manager_v3.0.0.r513_30000-universal_2612050850.apk" target="_blank" rel="noopener noreferrer">
               <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
-              Download arm64-v8a
+              Download Universal APK
             </a>
           </div>
 
           <div class="bbt-arch-list">
             <div class="bbt-arch-row">
               <div>
-                <div class="bbt-arch-name">arm64-v8a <span class="bbt-rec-pill">Recommended</span></div>
-                <div class="bbt-arch-desc">Most modern Android phones (64-bit ARM) · ~5.9 MB</div>
+                <div class="bbt-arch-name">universal <span class="bbt-rec-pill">Recommended</span></div>
+                <div class="bbt-arch-desc">Works on every CPU ABI (arm64-v8a, armeabi-v7a, x86, x86_64) · 33.8 MB</div>
               </div>
-              <a class="bbt-dl-btn" href="https://github.com/Protik678" target="_blank" rel="noopener noreferrer">Download</a>
+              <a class="bbt-dl-btn" href="https://github.com/Protik678/BBT-Manager/releases/download/v3.0.0.r513/BBT-Manager_v3.0.0.r513_30000-universal_2612050850.apk" target="_blank" rel="noopener noreferrer">Download</a>
             </div>
             <div class="bbt-arch-row">
               <div>
-                <div class="bbt-arch-name">armeabi-v7a</div>
-                <div class="bbt-arch-desc">Older 32-bit ARM devices · ~5.7 MB</div>
+                <div class="bbt-arch-name">GitHub Releases</div>
+                <div class="bbt-arch-desc">All releases, notes, and SHA256SUMS.txt</div>
               </div>
-              <a class="bbt-dl-btn" href="https://github.com/Protik678" target="_blank" rel="noopener noreferrer">Download</a>
-            </div>
-            <div class="bbt-arch-row">
-              <div>
-                <div class="bbt-arch-name">x86_64</div>
-                <div class="bbt-arch-desc">Android emulators &amp; x86 devices · ~5.8 MB</div>
-              </div>
-              <a class="bbt-dl-btn" href="https://github.com/Protik678" target="_blank" rel="noopener noreferrer">Download</a>
-            </div>
-            <div class="bbt-arch-row">
-              <div>
-                <div class="bbt-arch-name">universal</div>
-                <div class="bbt-arch-desc">Works on every CPU ABI, larger APK · ~8.0 MB</div>
-              </div>
-              <a class="bbt-dl-btn" href="https://github.com/Protik678" target="_blank" rel="noopener noreferrer">Download</a>
+              <a class="bbt-dl-btn" href="https://github.com/Protik678/BBT-Manager/releases/latest" target="_blank" rel="noopener noreferrer">View Releases</a>
             </div>
           </div>
 
