@@ -1,6 +1,7 @@
 # BBT Manager (BuildBetter)
 
 [![Android CI](https://github.com/Protik678/BBT-Manager/actions/workflows/android-ci.yml/badge.svg)](https://github.com/Protik678/BBT-Manager/actions/workflows/android-ci.yml)
+[![Latest Release](https://img.shields.io/github/v/release/Protik678/BBT-Manager?label=Release&color=38BDF8)](https://github.com/Protik678/BBT-Manager/releases/latest)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 
 **BBT Manager**（`com.buildbetter.manager`）是一个运行在 **ADB（`shell` UID 2000）权限**或 **Root（`UID 0`）权限**上的 Android 特权系统管理环境。它在后台运行特权服务（`axeron_server`），并提供支持隔离 WebUI 的非 Root 模块、内置 **BBT Module Studio**、绑定签名证书的应用权限控制、Shizuku 兼容层、**QuickShell** 以及系统设置编辑器。
@@ -23,6 +24,13 @@
 - **WebUI 引擎：** 隔离在 `ax://plugin.local` 与 `bbt://plugin.local` 域下运行，提供 `ksu`、`Axeron` 与 `BBT` JS 桥接接口。
 - **QuickShell 与 `axsh`：** 支持无限行缓冲、输出搜索、命令片段、历史记录与终端桥接。
 - **设置编辑器：** 支持 `global` / `secure` / `system`、Android 属性与 BBT 环境变量编辑及持久化回读校验。
+
+## 下载与安装
+
+可直接从 GitHub Releases 下载通用安装包（支持 `arm64-v8a`、`armeabi-v7a`、`x86`、`x86_64`）：
+
+- **GitHub Releases：** [下载最新版本 (`v3.0.0.r513`)](https://github.com/Protik678/BBT-Manager/releases/latest)
+- **官方网站：** [bbt-manager.protikmondal453.workers.dev/#/download](https://bbt-manager.protikmondal453.workers.dev/#/download)
 
 ## 构建说明
 

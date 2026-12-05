@@ -1,6 +1,8 @@
 # BBT Manager (BuildBetter)
 
 [![Android CI](https://github.com/Protik678/BBT-Manager/actions/workflows/android-ci.yml/badge.svg)](https://github.com/Protik678/BBT-Manager/actions/workflows/android-ci.yml)
+[![Latest Release](https://img.shields.io/github/v/release/Protik678/BBT-Manager?label=Release&color=38BDF8)](https://github.com/Protik678/BBT-Manager/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/Protik678/BBT-Manager/total?label=Downloads&color=22C55E)](https://github.com/Protik678/BBT-Manager/releases)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 [![Android API](https://img.shields.io/badge/Android-API%2026%2B-3DDC84.svg)](https://developer.android.com/about/versions/oreo)
 [![Kotlin & NDK](https://img.shields.io/badge/Stack-Kotlin%20%7C%20C%2B%2B20%20NDK%2029-7F52FF.svg)](build.gradle.kts)
@@ -107,7 +109,16 @@ Root mode used to live in `/data/user_de/0/android/axeron`; it moves to `/data/a
 - Wireless Debugging activation needs Android 11 or newer.
 
 ## Install
-Follow the [official website](https://bbt-manager.protikmondal453.workers.dev/#/download) or [Telegram (@BuildBetters)](https://t.me/BuildBetters) for APK releases, then check the [User Manual](https://bbt-manager.protikmondal453.workers.dev/#/guide/user-manual) to start it.
+
+Download the latest universal Android APK directly from GitHub Releases or the official portal:
+
+- **GitHub Releases (Direct APK):** [Download Latest Release (`v3.0.0.r513`)](https://github.com/Protik678/BBT-Manager/releases/latest)
+  - Direct Universal APK (`arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`): [`BBT-Manager_v3.0.0.r513_30000-universal_2612050850.apk`](https://github.com/Protik678/BBT-Manager/releases/download/v3.0.0.r513/BBT-Manager_v3.0.0.r513_30000-universal_2612050850.apk)
+  - SHA-256 Checksum: `9E3E405689B11E97FCDB25066A1870430FC75A290519307A1D9BBB786EC77729` (also published in [`SHA256SUMS.txt`](https://github.com/Protik678/BBT-Manager/releases/download/v3.0.0.r513/SHA256SUMS.txt))
+- **Official Web Portal:** [bbt-manager.protikmondal453.workers.dev/#/download](https://bbt-manager.protikmondal453.workers.dev/#/download)
+- **Telegram Channel:** [@BuildBetters](https://t.me/BuildBetters)
+
+After installing, follow the [User Manual](https://bbt-manager.protikmondal453.workers.dev/#/guide/user-manual) to activate the server.
 
 ## Build
 
