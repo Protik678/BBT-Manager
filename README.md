@@ -116,7 +116,7 @@ Download the latest universal Android APK directly from GitHub Releases or the o
 - **GitHub Releases (Direct APK):** [Download Latest Release (`v3.0.0.r513`)](https://github.com/Protik678/BBT-Manager/releases/latest)
   - Direct Universal APK (`arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`): [`BBT-Manager_v3.0.0.r513_30000-universal_2612050850.apk`](https://github.com/Protik678/BBT-Manager/releases/download/v3.0.0.r513/BBT-Manager_v3.0.0.r513_30000-universal_2612050850.apk)
   - SHA-256 Checksum: `9E3E405689B11E97FCDB25066A1870430FC75A290519307A1D9BBB786EC77729` (also published in [`SHA256SUMS.txt`](https://github.com/Protik678/BBT-Manager/releases/download/v3.0.0.r513/SHA256SUMS.txt))
-- **Official Web Portal:** [bbt-manager.protikmondal453.workers.dev/#/download](https://bbt-manager.protikmondal453.workers.dev/#/download)
+- **Official Web Portal:** [bbt-manager.protikmondal453.workers.dev/#/download](https://bbt-manager.protikmondal453.workers.dev)
 - **Telegram Channel:** [@BuildBetters](https://t.me/BuildBetters)
 
 After installing, follow the [User Manual](https://bbt-manager.protikmondal453.workers.dev/#/guide/user-manual) to activate the server.
